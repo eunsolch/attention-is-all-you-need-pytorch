@@ -60,6 +60,14 @@ def test_translations_come_back_in_the_order_of_the_pairs(tiny):
     assert not any(str(t) in x.split() for x in texts for t in (PAD, BOS, EOS))
 
 
+def test_the_control_really_translates_the_other_source(tiny):
+    part = made_up_part(40, longest=12)
+    other = evaluate.wrong_sources(part)
+    texts = evaluate.translate(tiny, Words(), part, other)
+    assert texts == [Words().decode(greedy(tiny, pad([part.source[i]]))[0]) for i in other]
+    assert texts != evaluate.translate(tiny, Words(), part)
+
+
 def test_bleu_and_chrf_of_known_translations():
     pytest.importorskip("sacrebleu", reason='needs the "evaluation" extra')
     references = ["»Nein«, sagte er.", "Das Haus steht am Fluss.", "Wir warten auf den Zug."]
@@ -67,7 +75,21 @@ def test_bleu_and_chrf_of_known_translations():
     assert perfect["bleu"] == pytest.approx(100) and perfect["chrf"] == pytest.approx(100) and "tok:intl" in perfect["bleu_signature"]
     worse = evaluate.text_scores(["»Nein«, sagte sie.", "Das Haus steht dort.", "Wir gehen."], references)
     assert 0 < worse["bleu"] < 100 and 0 < worse["chrf"] < 100
+    short = evaluate.text_scores(["a b c d"], ["a b c d e f g h"])  # every word is right, but half of the sentence is missing
+    assert short["bleu"] == pytest.approx(100 * math.exp(-1), abs=1e-3)
     low, high = evaluate.bootstrap(references * 10, ["ganz anders", "Das Haus steht dort.", "Wir gehen."] * 10, references * 10, samples=100)["bleu"]
     assert 0 < low <= high <= 100
     same = evaluate.bootstrap(references, references, references, samples=20)
     assert same == {"bleu": [0, 0], "chrf": [0, 0]}
+
+
+def test_the_interval_is_that_of_whole_new_samples():
+    pytest.importorskip("sacrebleu", reason='needs the "evaluation" extra')
+    rng = np.random.default_rng(1)
+    references = [" ".join(rng.choice(list("abcdefgh"), 9)) for _ in range(30)]
+    texts, other = ([" ".join(w if rng.random() < keep else "x" for w in r.split()) for r in references] for keep in (0.9, 0.7))
+    metric, differences = evaluate.text_metrics()["bleu"], []
+    for draw in np.random.default_rng(5).integers(0, 30, (50, 30)):
+        a, b = (metric.corpus_score([x[i] for i in draw], [[references[i] for i in draw]]).score for x in (texts, other))
+        differences.append(a - b)
+    assert evaluate.bootstrap(texts, other, references, samples=50, seed=5)["bleu"] == pytest.approx(np.percentile(differences, (2.5, 97.5)), abs=1e-3)

@@ -32,13 +32,14 @@ from .conditions import Conditions, cpu_times, no_rule_for, problems, read_condi
 REST_SECONDS, ATTEMPTS = 20, 4
 
 
-def train_step(model, optimizer, batches: Iterable[tuple[torch.Tensor, torch.Tensor]], tokens: int, wait=lambda: None, after_batch=lambda: None) -> dict[str, float]:
+def train_step(model, optimizer, batches: Iterable[tuple[torch.Tensor, torch.Tensor]], tokens: int, wait=lambda: None, after_batch=lambda: False) -> dict[str, float]:
     """One update from several batches, and the milliseconds of its parts.
 
     A GPU works on while Python continues, so the parts are only right if ``wait`` waits for the device after each of them.
     That costs time itself. Without it only the time of the whole update counts, which always ends with waiting.
+    ``after_batch`` returns free memory to the system if necessary. ``cleaned`` counts how often, and ``cleaning`` is its time.
     """
-    spent, total = dict.fromkeys(("forward", "backward", "step"), 0.0), None
+    spent, total, cleaned = dict.fromkeys(("forward", "backward", "cleaning", "step"), 0.0), None, 0
     optimizer.zero_grad(set_to_none=True)
     for source, target in batches:
         start = time.perf_counter()
@@ -52,13 +53,15 @@ def train_step(model, optimizer, batches: Iterable[tuple[torch.Tensor, torch.Ten
         spent["backward"] += time.perf_counter() - middle
         total = loss.detach() if total is None else total + loss.detach()
         del loss
-        after_batch()
+        start = time.perf_counter()
+        cleaned += bool(after_batch())
+        spent["cleaning"] += time.perf_counter() - start
     start = time.perf_counter()
     optimizer.step()
     total.item()  # a real training reads the loss, too
     wait()
     spent["step"] = time.perf_counter() - start
-    return {name: round(1000 * seconds, 4) for name, seconds in spent.items()}
+    return {**{name: round(1000 * seconds, 4) for name, seconds in spent.items()}, "cleaned": cleaned}
 
 
 def one_pass(model, optimizer, load: plan.Workload, strategy: Strategy, device: str, *, parts: bool = False, whole: bool = False) -> list[dict]:
@@ -74,13 +77,13 @@ def one_pass(model, optimizer, load: plan.Workload, strategy: Strategy, device: 
             ready = (plan.tensors(load, b, device) for b in strategy.divide(group, *load.lengths))
         spent = train_step(model, optimizer, ready, tokens, (lambda: synchronize(device)) if parts else (lambda: None), lambda: return_free_memory(device))
         synchronize(device)
-        found.append({"ms": round(1000 * (time.perf_counter() - start), 4), **(spent if parts else {})})
+        found.append({"ms": round(1000 * (time.perf_counter() - start), 4), **(spent if parts else {"cleaned": spent["cleaned"]})})
     return found
 
 
 def measure(load: plan.Workload, strategy: Strategy, device: str, model, optimizer) -> dict:
-    """``first``: every batch shape is new to PyTorch. ``update``: the same updates again, the main result. ``parts``: forward,
-    backward and optimizer step, with waiting between them. ``whole``: from lists of numbers to new weights.
+    """``first``: most batch shapes are new to PyTorch. ``update``: the same updates again, the main result. ``parts``: forward,
+    backward, cleaning and optimizer step, with waiting between them. ``whole``: from lists of numbers to new weights.
 
     A CPU prepares nothing for a new shape and has nothing to wait for, so there one pass gives the main result and its parts.
     """
@@ -93,7 +96,7 @@ def measure(load: plan.Workload, strategy: Strategy, device: str, model, optimiz
 def wait_until_ready(name: str, *, repeat: bool = False) -> Conditions:
     """Waits for the thermal state "nominal", as long as it takes, and returns the conditions at that moment.
 
-    A measurement starts only on mains power. A repeated one without mains power is rejected afterwards.
+    A measurement starts only on mains power. Without it, the first attempt stops the program, and a repeated one waits.
     """
     told = False
     while True:
@@ -102,12 +105,20 @@ def wait_until_ready(name: str, *, repeat: bool = False) -> Conditions:
             raise SystemExit(stop)
         if not now.mains and not repeat:
             raise SystemExit(f"stopped before {name}: the Mac is not on mains power")
-        if now.thermal == 0:
+        if now.mains and now.thermal == 0:
             return now
         if not told:
-            print(f"{name}: waiting until the Mac is cool", file=sys.stderr, flush=True)
+            print(f"{name}: waiting for {'a cool Mac' if now.mains else 'mains power'}", file=sys.stderr, flush=True)
             told = True
         time.sleep(REST_SECONDS)
+
+
+def new_shapes(load: plan.Workload, warmup: plan.Workload, strategy: Strategy) -> int:
+    """Batches of the workload with a shape that occurs neither in the warm-up nor earlier in the same pass."""
+    def shapes(w: plan.Workload) -> list[tuple[int, int, int]]:
+        return [(len(b), int(w.lengths.source[b].max()), int(w.lengths.target[b].max())) for g in w.groups for b in strategy.divide(g, *w.lengths)]
+
+    return len(set(shapes(load)) - set(shapes(warmup)))
 
 
 def cell(device: str, number: int, position: int, pairs: int, kind: str, attempt: int, check: bool, updates: int, group: int) -> None:
@@ -128,7 +139,7 @@ def cell(device: str, number: int, position: int, pairs: int, kind: str, attempt
     print(json.dumps({
         "device": device, "round": number, "position": position, "pairs": pairs, "kind": kind, "strategy": strategy.name, "attempt": attempt, "threads": torch.get_num_threads(),
         "accepted": not found, "problems": found, "before": before and {k: v for k, v in before._asdict().items() if k != "performance_share"}, "conditions": now._asdict(),
-        "work": count._asdict(), **result}), flush=True)
+        "work": count._asdict(), "new_shapes": new_shapes(load, warmup, strategy), **result}), flush=True)
     if stop:
         raise SystemExit(stop)
 

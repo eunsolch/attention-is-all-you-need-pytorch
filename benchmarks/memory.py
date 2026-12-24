@@ -2,7 +2,8 @@
 
     python -m benchmarks.memory --out artifacts/my-mac
 
-Needs macOS, about 25 minutes. Other programs hardly change these numbers, so the Mac may be used meanwhile.
+Needs macOS, about 25 minutes. Other programs hardly change these numbers, so the Mac may be used meanwhile. After an
+interruption the same command continues.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import torch
 from torch.utils._python_dispatch import TorchDispatchMode
 
 from seq2seq_batching import machine
+from seq2seq_batching.devices import return_free_memory
 
 from . import plan
 from .conditions import bytes_in_use, footprint_mb, reset_peak
@@ -93,7 +95,7 @@ def worker(device: str, number: int, pairs: int, kind: str, what: str, updates: 
 
         for chosen in load.groups:
             with highest:
-                train_step(model, optimizer, one_after_the_other(chosen), int(load.lengths.target[chosen].sum()))
+                train_step(model, optimizer, one_after_the_other(chosen), int(load.lengths.target[chosen].sum()), after_batch=lambda: return_free_memory(device))
         found |= {"peak_bytes": max(b[3] for b in batches), "footprint_peak_mb": round(footprint_mb()["peak"], 1), "batches": batches}
     print(json.dumps(found), flush=True)
 
@@ -111,17 +113,24 @@ def planned(devices: tuple[str, ...], repeats: int) -> list[tuple]:
 
 
 def run(out: Path, devices: tuple[str, ...] = plan.DEVICES, repeats: int = plan.REPEATS, updates: int = plan.UPDATES, group: int = 512) -> None:
-    target = out / "memory.json"
+    target, unfinished = out / "memory.json", out / "memory_unfinished.jsonl"
     if target.exists():
         raise FileExistsError(f"{target} exists; choose another folder")
     out.mkdir(parents=True, exist_ok=True)
-    start, runs = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": machine.commit()}, []
+    start = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": machine.commit()}
+    runs = [json.loads(line) for line in unfinished.read_text(encoding="utf-8").splitlines()] if unfinished.exists() else []
+    done = {(r["device"], r["workload"], r["pairs"], r["kind"], r["what"]) for r in runs}
     for arguments in planned(devices, repeats):
-        runs.append(start_worker(*arguments, updates, group))
-        r = runs[-1]
+        if arguments in done:
+            continue
+        r = {**start_worker(*arguments, updates, group), "commit": start["commit"]}
+        runs.append(r)
+        with unfinished.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(r) + "\n")
         value = r["peak_bytes" if r["what"] == "in-use" else "reserved_bytes"] - (r["before_bytes"] if r["what"] == "in-use" else 0)
         print(f"workload {r['workload'] + 1}, {r['device']}, {r['strategy']}, {r['what']}: {value / 2**20:.0f} MB", flush=True)
     target.write_text(json.dumps({**start, "environment": machine.environment(), "variables": {"MallocLargeCache": "0"}, "updates": updates, "pairs_in_an_update": group, "runs": runs}) + "\n", encoding="utf-8")
+    unfinished.unlink()
 
 
 def main() -> None:

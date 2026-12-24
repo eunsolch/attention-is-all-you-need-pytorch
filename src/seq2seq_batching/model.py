@@ -3,6 +3,9 @@
 The model makes its masks itself from the padding token, so they cannot be forgotten. Rows are padded on the right, and every
 row needs at least one real token; ``batching.pad`` guarantees both. A row of only padding would have nothing to look at, and
 its attention would be 0 / 0.
+
+Dropout acts on the sum of embeddings and positions and on the output of each part, as in section 5.4 of the paper, and also on
+the attention weights, which the text of the paper does not mention.
 """
 from __future__ import annotations
 

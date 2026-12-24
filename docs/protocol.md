@@ -22,7 +22,7 @@ The losses of all batches are added and divided by the number of real target tok
 
 **Model:** encoder-decoder Transformer, 256 wide, 4 heads, 3 + 3 layers, feed-forward width 1,024, 8,000 subwords, dropout 0.1, float32, 7.6 million weights.
 
-**Memory of the Apple GPU:** batches of many different shapes leave freed pieces of many different sizes, and PyTorch keeps them. It starts to clean up by itself at 7.6 GB on this Mac with 8 GB. A first trial with random batches of 64 ran into swapping and was ended by the system. So after every batch, all strategies return their free pieces if more than 3 GB is reserved ([devices.py](../src/seq2seq_batching/devices.py)). The time for it counts, because a strategy needs it more often, the more different shapes it has. A lower limit of 2 GB was tried and not used: it would have slowed down random batches of 32 by about 20%.
+**Memory of the Apple GPU:** batches of many different shapes leave freed pieces of many different sizes, and PyTorch keeps them. It starts to clean up by itself at 7.6 GB on this Mac with 8 GB. A first trial with random batches of 64 ran into swapping and was ended by the system. So after every batch, all strategies return their free pieces if more than 3 GB is reserved ([devices.py](../src/seq2seq_batching/devices.py)). The time for it counts and is also shown separately, because a strategy needs it more often, the more different shapes it has. A lower limit of 2 GB was tried and not used: it would have slowed down random batches of 32 by about 20%.
 
 ## Calculated, not measured
 
@@ -34,7 +34,7 @@ Padding, the number of batches, and the attention work B S² for each encoder la
 - **Sentences:** each of six rounds uses other 2,048 pairs (4 updates), chosen at random from the training part. All cells of a round use the same ones. The benchmark takes only the lengths of the real pairs and fills them with random words, because time does not depend on the words.
 - **Order:** the three strategies of a class follow each other. Six rounds contain each of their six orders once. Every measurement runs in a new process, after one update that is not recorded.
 - **Main value:** the time of a whole update, from finished tensors to new weights. It always ends with waiting for the device and reading the loss.
-- **On the GPU separately:** the first pass, in which every batch shape is new to PyTorch; and forward, backward and optimizer step, with waiting after each part.
+- **On the GPU separately:** the first pass, in which many batch shapes are new to PyTorch; and forward, backward, returning memory and optimizer step, with waiting after each part.
 - **End to end separately:** from lists of numbers to new weights, with dividing the group, padding, and moving tensors.
 - **"Faster"** is written only if the ratio is beyond 1.02 in all six rounds. Otherwise it says "no clear difference".
 - **Start** only on mains power and in the thermal state "nominal". A measurement is repeated only if afterwards mains power is missing, the thermal state is above "fair", or less than 90% of the CPU time was spent on performance cores (CPU only). The measured time is never a reason. Rejected measurements stay in the raw file.

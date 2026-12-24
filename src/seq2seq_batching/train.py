@@ -12,9 +12,12 @@ when it is warm; in this way the heat of one hour meets all arms alike. In every
 from __future__ import annotations
 
 import argparse
+import fcntl
 import itertools
 import json
 import math
+import os
+import pickle
 import sys
 import time
 from dataclasses import asdict, dataclass
@@ -142,11 +145,28 @@ def _wait_for_power() -> None:
         time.sleep(REST_SECONDS)
 
 
-def _write(path: Path, save) -> None:
-    """All or nothing: an interruption while writing leaves the old file."""
+def _write(path: Path, save, keep: Path | None = None) -> None:
+    """All or nothing: an interruption while writing leaves the old file. ``keep`` is a place for the old file afterwards."""
     temporary = path.with_suffix(path.suffix + ".tmp")
     save(temporary)
+    with temporary.open("rb") as f:  # really on the disk before it replaces something, even if the whole computer stops
+        fcntl.fcntl(f, fcntl.F_FULLFSYNC) if hasattr(fcntl, "F_FULLFSYNC") else os.fsync(f.fileno())
+    if keep and path.exists():
+        path.replace(keep)
     temporary.replace(path)
+
+
+def _newest_checkpoint(*places: Path) -> dict | None:
+    """The first of these files that can be read. The second one is an epoch older."""
+    found = [p for p in places if p.exists()]
+    for path in found:
+        try:
+            return torch.load(path, weights_only=True, map_location="cpu")
+        except (RuntimeError, EOFError, OSError, pickle.UnpicklingError) as exc:
+            print(f"{path.name} cannot be read: {type(exc).__name__}", file=sys.stderr, flush=True)
+    if found:
+        raise RuntimeError(f"no checkpoint in {places[0].parent.name} can be read")
+    return None
 
 
 def _facts(settings: Settings) -> dict:
@@ -155,7 +175,8 @@ def _facts(settings: Settings) -> dict:
 
 def run(settings: Settings, part: Part, validation: Part, folder: Path, after_epoch=None) -> dict:
     """All arms of one run. Writes every update, the best weights of each arm by validation loss, and ``run.json`` at the end."""
-    facts, finished, checkpoint, commit = _facts(settings), folder / "run.json", folder / "last.pt", machine.commit()
+    facts, finished, commit = _facts(settings), folder / "run.json", machine.commit()
+    checkpoint, older = folder / "last.pt", folder / "last-1.pt"
     if finished.exists():
         result = json.loads(finished.read_text(encoding="utf-8"))
         if result["settings"] != facts:
@@ -165,8 +186,7 @@ def run(settings: Settings, part: Part, validation: Part, folder: Path, after_ep
     trainings = [Training(arm, settings) for arm in settings.arms]
     epochs: list[dict] = []
     starts: list[dict] = []
-    if checkpoint.exists():
-        saved = torch.load(checkpoint, weights_only=True, map_location="cpu")
+    if saved := _newest_checkpoint(checkpoint, older):
         record = json.loads(saved["record"])
         if record["settings"] != facts:
             raise ValueError(f"{folder.name} contains a run with other settings")
@@ -193,7 +213,7 @@ def run(settings: Settings, part: Part, validation: Part, folder: Path, after_ep
         epochs.append({"epoch": epoch, "validation": found, "seconds": round(time.perf_counter() - began, 1)})
         _write(folder / f"updates-{epoch:02}.jsonl", lambda path, r=rows: path.write_text("".join(json.dumps(x) + "\n" for x in r), encoding="utf-8"))
         record = json.dumps({"settings": facts, "epochs": epochs, "starts": starts})
-        _write(checkpoint, lambda path, r=record: torch.save({"record": r, "arms": {t.arm.name: t.state() for t in trainings}}, path))
+        _write(checkpoint, lambda path, r=record: torch.save({"record": r, "arms": {t.arm.name: t.state() for t in trainings}}, path), keep=older)
         print(f"{folder.name} epoch {epoch}: " + ", ".join(f"{name} {f['loss']:.4f}" for name, f in found.items()) + f" ({epochs[-1]['seconds']:.0f} s, thermal {machine.thermal_state()})", flush=True)
         if after_epoch:
             after_epoch(epoch)
@@ -201,6 +221,7 @@ def run(settings: Settings, part: Part, validation: Part, folder: Path, after_ep
               "best_epoch": {arm.name: min(epochs, key=lambda e: e["validation"][arm.name]["loss"])["epoch"] for arm in settings.arms}}
     _write(finished, lambda path: path.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8"))
     checkpoint.unlink()
+    older.unlink(missing_ok=True)
     return result
 
 
@@ -224,7 +245,10 @@ def rate_settings(pairs: int, device: str = "mps", epochs: int = 12) -> Settings
 
 def fastest_class(rows: list[dict]) -> int:
     """The class in which random batches need the least time for the median update. So the baseline is not weakened."""
-    return min(CLASSES, key=lambda n: float(np.median([r["seconds"] for r in rows if r["arm"] == f"random-{n}"])))
+    seconds = {n: [r["seconds"] for r in rows if r["arm"] == f"random-{n}"] for n in CLASSES}
+    if not all(seconds.values()):
+        raise ValueError("the speed run has not ended: python -m seq2seq_batching.train speed")
+    return min(CLASSES, key=lambda n: float(np.median(seconds[n])))
 
 
 def chosen_rate(result: dict) -> tuple[float, int]:

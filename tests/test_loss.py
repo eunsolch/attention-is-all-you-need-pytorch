@@ -84,6 +84,16 @@ def test_the_mean_of_batch_means_is_a_different_gradient(tiny):
     assert error["random"] > 0.02 and error["length"] > 3 * error["random"]
 
 
+def test_label_smoothing_has_the_value_of_its_formula():
+    logits = torch.randn(2, 3, 11, dtype=torch.float64, requires_grad=True)
+    target = torch.tensor([[1, 8, 9, 2], [1, 7, 2, PAD]])
+    log = logits.detach().log_softmax(-1)
+    real = [(r, c) for r in range(2) for c in range(3) if target[r, c + 1] != PAD]
+    by_hand = -sum(0.9 * log[r, c, target[r, c + 1]] + 0.1 * log[r, c].mean() for r, c in real) / len(real)
+    found = accumulate(lambda source, given: logits, [(target, target)], len(real), smoothing=0.1)
+    assert found.item() == pytest.approx(by_hand.item(), rel=1e-12)
+
+
 def test_dropout_makes_the_divisions_equal_only_on_average(tiny):
     for module in tiny.modules():
         if isinstance(module, torch.nn.Dropout):

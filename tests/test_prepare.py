@@ -25,6 +25,13 @@ def test_no_author_and_no_sentence_is_in_two_parts(sentences):
     assert sum(map(len, parts.values())) + sum(removed.values()) == len(sentences)
 
 
+def test_validation_sentences_leave_the_training_part_too():
+    twain, carroll = Pair("one", "eins", "Twain_X-Five"), Pair("Well, well.", "Nun ja!", "Carroll_X-Three")
+    stays = Pair("two", "zwei", "Bronte_X-One")
+    parts, removed = prepare.split([Pair("Well, well!", "Na gut.", "Bronte_X-One"), Pair("Fine.", "Nun ja.", "Bronte_X-One"), stays, twain, carroll])
+    assert parts == {"train": [stays], "validation": [carroll], "test": [twain]} and removed["train_shares_a_side"] == 2
+
+
 def test_of_equal_pairs_the_first_one_stays():
     pairs = [Pair("A b.", "C d.", "Hugo_X-One"), Pair("x", "y", "Hugo_X-One"), Pair("a B", "c, d", "Kafka_X-Two"), Pair("a b", "other", "Kafka_X-Two")]
     assert prepare.split(pairs)[0]["train"] == [pairs[0], pairs[1], pairs[3]]
@@ -91,6 +98,16 @@ def test_prepared_parts_have_the_right_form(tokenizers, sentences, tmp_path):
     assert 0 < len(train) < facts["train_before_length_limit"]["pairs"]
     with np.load(tmp_path / "lengths.npz") as f:
         assert f["source"].tolist() == train.source_lengths.tolist() and f["target"].tolist() == train.target_lengths.tolist()
+
+
+def test_a_pair_of_exactly_the_longest_length_stays(tokenizers, sentences, tmp_path):
+    prepare.prepare(sentences, tmp_path / "all", vocabulary=300, longest=10_000)
+    everything = prepare.Part.load(tmp_path / "all" / "train.npz")
+    longer = np.maximum(everything.source_lengths, everything.target_lengths)
+    limit = int(np.median(longer))
+    prepare.prepare(sentences, tmp_path / "some", vocabulary=300, longest=limit)
+    some = prepare.Part.load(tmp_path / "some" / "train.npz")
+    assert (longer == limit).any() and np.array_equal(some.source_lengths, everything.source_lengths[longer <= limit])
 
 
 def test_german_letters_survive_the_tokenizer(tokenizers):

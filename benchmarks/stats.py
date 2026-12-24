@@ -44,7 +44,8 @@ def cells(rows: list[dict]) -> dict[tuple[str, int, str], dict]:
             "rounds": len(runs), "updates": len(single), "update_ms": statistics.median(single), "lowest_ms": single[0], "highest_ms": single[-1],
             "tokens_per_second": statistics.median(real_tokens(r) / seconds(r) for r in runs),
             "tokens_per_second_range": [f(real_tokens(r) / seconds(r) for r in runs) for f in (min, max)],
-            **{f"{p}_ms": statistics.median(u[p] for r in runs for u in r[parts]) for p in ("forward", "backward", "step")},
+            **{f"{p}_ms": statistics.median(u[p] for r in runs for u in r[parts]) for p in ("forward", "backward", "cleaning", "step")},
+            "cleaned_per_update": statistics.mean(u["cleaned"] for r in runs for u in r["update"]), "new_shapes": statistics.mean(r["new_shapes"] / r["work"]["batches"] for r in runs),
             **{f"{name}_ms": statistics.median(u["ms"] for r in runs for u in r[name]) for name in ("first", "whole") if name in runs[0]},
             "batches_per_update": statistics.mean(r["work"]["batches"] / len(r["update"]) for r in runs)}
     return result

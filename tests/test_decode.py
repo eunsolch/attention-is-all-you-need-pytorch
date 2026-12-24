@@ -20,6 +20,19 @@ def test_each_step_is_the_best_token_of_the_whole_sequence(tiny):
         assert best[: len(tokens)] == tokens and (len(tokens) == 12 or best[len(tokens)] == EOS)
 
 
+def test_padding_and_the_start_token_are_never_chosen(tiny, monkeypatch):
+    source, output = pad(made_up_part(5, longest=15).source), tiny.output
+    expected = greedy(tiny, source, 12)
+
+    def tempting(x):
+        logits = output(x).clone()
+        logits[..., [PAD, BOS]] = 1e6
+        return logits
+
+    monkeypatch.setattr(tiny, "output", tempting)
+    assert greedy(tiny, source, 12) == expected
+
+
 def test_a_batch_translates_like_single_sentences(tiny):
     source = pad(made_up_part(6, longest=20, seed=2).source)
     assert greedy(tiny, source, 10) == [greedy(tiny, row[row != PAD][None], 10)[0] for row in source]

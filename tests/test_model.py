@@ -138,6 +138,22 @@ def test_the_dropout_setting_reaches_every_place():
     assert torch.equal(with_dropout.eval()(source, target), with_dropout(source, target))
 
 
+def test_dropout_acts_at_every_place_and_never_on_the_residual_path():
+    """With a rate of 1, everything that passes through this place is gone."""
+    torch.manual_seed(0)
+    model = Transformer(TINY).train()
+    tokens, x, memory = torch.randint(4, 61, (2, 5)), torch.randn(2, 5, TINY.width), torch.randn(2, 5, TINY.width)
+    all_places = torch.ones(1, 1, 5, 5, dtype=torch.bool)
+    encoder, decoder = model.encoder[0], model.decoder[0]
+    model.dropout.p = encoder.dropout.p = decoder.dropout.p = 1.0
+    assert not model.embed(tokens).any()
+    assert torch.equal(encoder(x, all_places), encoder.layer_norm2(encoder.layer_norm1(x)))
+    assert torch.equal(decoder(x, memory, all_places, all_places), decoder.layer_norm3(decoder.layer_norm2(decoder.layer_norm1(x))))
+    for attention in (encoder.self_attention, decoder.self_attention, decoder.enc_dec_attention):
+        attention.dropout.p = 1.0
+        assert torch.equal(attention(x, memory, all_places), attention.w_o.bias.expand(2, 5, -1))
+
+
 def test_the_width_of_the_feed_forward_part_can_be_set():
     """In the original it was always 2,048."""
     assert FeedForward(TINY).linear1.out_features == TINY.mlp_width == 40

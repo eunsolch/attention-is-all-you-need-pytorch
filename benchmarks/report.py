@@ -76,6 +76,11 @@ def class_name(pairs: int) -> str:
     return f"{pairs} pairs / {256 * pairs:,} tokens"
 
 
+def measured(data: dict) -> list[str]:
+    """The devices of this benchmark. An own one may have only some of them."""
+    return [d for d in DEVICES if any(key[0] == d for key in data["cells"])]
+
+
 def judged(entry: dict) -> str:
     """How many times faster the second strategy of a pair is, with the lowest and highest round."""
     return f"{entry['ratio']:.2f} ({entry['lowest']:.2f} to {entry['highest']:.2f}), {entry['verdict']}"
@@ -125,42 +130,42 @@ def limit_table(data: dict) -> str:
 
 def overview_table(data: dict) -> str:
     rows = []
-    for d, name in DEVICES.items():
+    for d in measured(data):
         for n in CLASSES:
             cells, total = [data["cells"][d, n, k] for k in KINDS], data["ratios"][("random", "length"), "update"][d, n]
-            rows.append([name, class_name(n), *(ms(c["update_ms"]) for c in cells), f"**{total['ratio']:.1f} times as fast**", mb(data["bytes"][d, n, "random"]["in-use"]["median"]), mb(data["bytes"][d, n, "budget"]["in-use"]["median"])])
+            gain = f"**{total['ratio']:.1f} times as fast**" if total["verdict"] == "faster" else total["verdict"]
+            memory = (mb(data["bytes"][d, n, k]["in-use"]["median"]) if (d, n, k) in data["bytes"] else "not measured" for k in ("random", "budget"))
+            rows.append([DEVICES[d], class_name(n), *(ms(c["update_ms"]) for c in cells), gain, *memory])
     return table(["Device", "Class", "Random", "Length-aware", "Token budget", "Length-aware against random", "Memory, random", "Memory, budget"], rows)
 
 
 def ratios_table(data: dict) -> str:
     return table(["Device", "Class", "Random to length-aware", "Length-aware to token budget", "Random to token budget"],
-                 [[DEVICES[d], class_name(n), *(judged(data["ratios"][pair, "update"][d, n]) for pair in STEPS)] for d in DEVICES for n in CLASSES])
+                 [[DEVICES[d], class_name(n), *(judged(data["ratios"][pair, "update"][d, n]) for pair in STEPS)] for d in measured(data) for n in CLASSES])
 
 
 def throughput_table(data: dict) -> str:
     return table(["Device", "Class", *(LABELS[k] for k in KINDS)],
-                 [[DEVICES[d], class_name(n), *("{:,.0f} ({:,.0f} to {:,.0f})".format(c["tokens_per_second"], *c["tokens_per_second_range"]) for c in (data["cells"][d, n, k] for k in KINDS))] for d in DEVICES for n in CLASSES])
+                 [[DEVICES[d], class_name(n), *("{:,.0f} ({:,.0f} to {:,.0f})".format(c["tokens_per_second"], *c["tokens_per_second_range"]) for c in (data["cells"][d, n, k] for k in KINDS))] for d in measured(data) for n in CLASSES])
 
 
 def parts_table(data: dict) -> str:
-    return table(["Device", "Class", "Strategy", "Batches per update", "Forward", "Backward", "Optimizer step", "Whole update, end to end"],
-                 [[DEVICES[d], class_name(n), LABELS[k], f"{c['batches_per_update']:.1f}", ms(c["forward_ms"]), ms(c["backward_ms"]), ms(c["step_ms"]), ms(c["whole_ms"])] for d in DEVICES for n in CLASSES for k in KINDS for c in [data["cells"][d, n, k]]])
+    return table(["Device", "Class", "Strategy", "Batches per update", "Forward", "Backward", "Returning memory", "Optimizer step", "Whole update, end to end"],
+                 [[DEVICES[d], class_name(n), LABELS[k], f"{c['batches_per_update']:.1f}", ms(c["forward_ms"]), ms(c["backward_ms"]), ms(c["cleaning_ms"]), ms(c["step_ms"]), ms(c["whole_ms"])] for d in measured(data) for n in CLASSES for k in KINDS for c in [data["cells"][d, n, k]]])
 
 
 def first_table(data: dict) -> str:
-    rows = [r for r in data["latency"] if r["accepted"] and r["device"] == "mps"]
     found = []
-    for n in CLASSES:
+    for n in CLASSES if "mps" in measured(data) else ():
         for k in KINDS:
-            c, same = data["cells"]["mps", n, k], [r for r in rows if (r["pairs"], r["kind"]) == (n, k)]
-            shapes, batches = sum(r["work"]["shapes"] for r in same), sum(r["work"]["batches"] for r in same)
-            found.append([class_name(n), LABELS[k], ms(c["update_ms"]), ms(c["first_ms"]), f"{c['first_ms'] / c['update_ms'] - 1:+.0%}", f"{shapes / batches:.0%}"])
-    return table(["Class", "Strategy", "Shapes already seen", "First pass", "Difference", "Different shapes among the batches"], found)
+            c = data["cells"]["mps", n, k]
+            found.append([class_name(n), LABELS[k], ms(c["update_ms"]), ms(c["first_ms"]), f"{c['first_ms'] / c['update_ms'] - 1:+.0%}", f"{c['new_shapes']:.0%}"])
+    return table(["Class", "Strategy", "Shapes already seen", "First pass", "Difference", "Batches with a new shape"], found)
 
 
 def memory_table(data: dict) -> str:
     rows = []
-    for d in DEVICES:
+    for d in dict.fromkeys(key[0] for key in data["bytes"]):
         for n in CLASSES:
             for k in KINDS:
                 found = data["bytes"][d, n, k]
@@ -272,6 +277,8 @@ def draw(data: dict, out: Path) -> list[str]:
     # Measured: time and memory
     fig, axes = plt.subplots(2, 2, figsize=(9.6, 6.6), **layout)
     for row, (d, name) in zip(axes, DEVICES.items()):
+        if d not in measured(data) or (d, CLASSES[0], "random") not in data["bytes"]:
+            continue
         _bars(row[0], {k: [data["cells"][d, n, k]["update_ms"] / 1000 for n in CLASSES] for k in KINDS}, lambda v: f"{v:.2f}", title=f"{name}: time of one update", ylabel="Seconds")
         _bars(row[1], {k: [data["bytes"][d, n, k]["in-use"]["median"] / MB for n in CLASSES] for k in KINDS}, lambda v: f"{v:,.0f}", title=f"{name}: highest memory in use", ylabel="MB above weights and optimizer")
     legend(fig, axes[0, 0])
@@ -312,12 +319,12 @@ SOURCES = tuple(FILES[k] for k in ("padding", "latency", "memory", "training", "
 
 def write_csv(data: dict, path: Path) -> None:
     """The values of every cell, for a spreadsheet."""
-    keys = ("update_ms", "lowest_ms", "highest_ms", "tokens_per_second", "forward_ms", "backward_ms", "step_ms", "first_ms", "whole_ms", "batches_per_update")
+    keys = ("update_ms", "lowest_ms", "highest_ms", "tokens_per_second", "forward_ms", "backward_ms", "cleaning_ms", "step_ms", "first_ms", "whole_ms", "batches_per_update", "cleaned_per_update")
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["device", "pairs", "strategy", "rounds", *keys, "highest_in_use_mb", "reserved_mb"])
         for (d, n, k), v in sorted(data["cells"].items()):
-            memory = data["bytes"][d, n, k]
+            memory = data["bytes"].get((d, n, k), {})
             writer.writerow([d, n, k, v["rounds"], *(round(v[x], 3) if x in v else "" for x in keys), *(round(memory[x]["median"] / MB, 1) if x in memory else "" for x in ("in-use", "reserved"))])
 
 

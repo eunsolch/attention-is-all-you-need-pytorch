@@ -51,6 +51,34 @@ def test_an_interrupted_run_gives_the_same_result(tmp_path):
     assert not (tmp_path / "broken" / "last.pt").exists()
 
 
+@pytest.mark.parametrize("damage", ["last.pt", "both", "missing"])
+def test_a_damaged_checkpoint_costs_one_more_epoch_and_not_the_run(tmp_path, damage):
+    part, validation, settings = made_up_part(120), made_up_part(30, seed=9), replace(SETTINGS, epochs=3)
+    whole = train.run(settings, part, validation, tmp_path / "whole")
+
+    def stop(epoch):
+        if epoch == 2:
+            raise KeyboardInterrupt
+
+    folder = tmp_path / "broken"
+    with pytest.raises(KeyboardInterrupt):
+        train.run(settings, part, validation, folder, after_epoch=stop)
+    last, older = folder / "last.pt", folder / "last-1.pt"
+    if damage == "missing":  # as if the computer had stopped between the two renames
+        last.unlink()
+    else:
+        last.write_bytes(last.read_bytes()[:5000])
+    if damage == "both":
+        older.write_bytes(b"")
+        with pytest.raises(RuntimeError, match="no checkpoint"):
+            train.run(settings, part, validation, folder)
+        return
+    again = train.run(settings, part, validation, folder)
+    assert [s["after_epoch"] for s in again["starts"]] == [0, 1]
+    assert [e["validation"] for e in again["epochs"]] == [e["validation"] for e in whole["epochs"]] and without_time(train.updates(folder)) == without_time(train.updates(tmp_path / "whole"))
+    assert all(torch.equal(weights(folder, a.name), weights(tmp_path / "whole", a.name)) for a in ARMS) and not last.exists() and not older.exists()
+
+
 def test_a_finished_run_is_not_repeated_and_other_settings_are_refused(tmp_path):
     part, validation = made_up_part(60), made_up_part(20, seed=9)
     first = train.run(replace(SETTINGS, epochs=1), part, validation, tmp_path)
@@ -100,6 +128,8 @@ def test_every_arm_has_every_position_equally_often(arms):
 def test_the_rules_for_the_pilot():
     rows = [{"arm": f"random-{n}", "seconds": s} for n, times in ((16, (3, 1, 2)), (32, (1, 9, 1.5)), (64, (2, 2, 2))) for s in times]
     assert train.fastest_class(rows) == 32
+    with pytest.raises(ValueError, match="has not ended"):
+        train.fastest_class(rows[:6])
     losses = {"rate-0.0005": (5, 4, 3.5), "rate-0.001": (4, 3, 3.2), "rate-0.002": (4, 3.1, 3.3)}
     result = {"epochs": [{"validation": {k: {"loss": v[i]} for k, v in losses.items()}} for i in range(3)], "best_epoch": {"rate-0.0005": 3, "rate-0.001": 2, "rate-0.002": 2}}
     assert train.chosen_rate(result) == (1e-3, 6)
