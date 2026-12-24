@@ -28,6 +28,7 @@ from torch import nn
 from . import corpus, evaluate, machine
 from .batching import Strategy, pad, size_class, update_groups
 from .config import TransformerConfig
+from .devices import reserved, return_free_memory, synchronize
 from .loss import accumulate
 from .model import Transformer
 from .prepare import Part, prepared_folder
@@ -108,7 +109,14 @@ class Training:
         divided = time.perf_counter()
         self.optimizer.zero_grad(set_to_none=True)
         tensors = ((pad([part.source[i] for i in b]).to(device), pad([part.target[i] for i in b]).to(device)) for b in batches)
-        loss = accumulate(self.model, tensors, tokens, s.smoothing)
+        cleaned: list[bool] = []
+        highest = [0]
+
+        def after_batch() -> None:
+            highest[0] = max(highest[0], reserved(device) or 0)
+            cleaned.append(return_free_memory(device))
+
+        loss = accumulate(self.model, tensors, tokens, s.smoothing, after_batch)
         norm = nn.utils.clip_grad_norm_(self.model.parameters(), s.largest_gradient)
         self.optimizer.step()
         loss, norm = loss.item(), norm.item()
@@ -117,7 +125,7 @@ class Training:
         if not math.isfinite(loss) or not math.isfinite(norm):
             raise FloatingPointError(f"{self.arm.name}, update {self.updates}: loss {loss}, gradient {norm}")
         return {"arm": self.arm.name, "update": self.updates, "seconds": round(finished - started, 6), "dividing_seconds": round(divided - started, 6), "batches": len(batches),
-                "tokens": tokens + int(part.source_lengths[group].sum()), "loss": loss, "gradient": norm, "rate": rate, "thermal": machine.thermal_state()}
+                "tokens": tokens + int(part.source_lengths[group].sum()), "loss": loss, "gradient": norm, "rate": rate, "thermal": machine.thermal_state(), "reserved_mb": round(highest[0] / 2**20), "cleaned": sum(cleaned)}
 
     def state(self) -> dict:
         return {"model": self.model.state_dict(), "optimizer": self.optimizer.state_dict(), "dropout": self.dropout.state, "updates": self.updates}
@@ -126,15 +134,6 @@ class Training:
         self.model.load_state_dict(state["model"])
         self.optimizer.load_state_dict(state["optimizer"])
         self.dropout.state, self.updates = state["dropout"].cpu(), state["updates"]
-
-
-def synchronize(device: str) -> None:
-    if device != "cpu":
-        getattr(torch, device).synchronize()
-
-
-def _reserved(device: str) -> int | None:
-    return torch.mps.driver_allocated_memory() if device == "mps" else torch.cuda.memory_reserved() if device == "cuda" else None
 
 
 def _wait_for_power() -> None:
@@ -176,7 +175,7 @@ def run(settings: Settings, part: Part, validation: Part, folder: Path, after_ep
             training.load(saved["arms"][training.arm.name])
     starts.append({"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "commit": commit, "after_epoch": len(epochs), "environment": machine.environment()})
     for epoch in range(len(epochs) + 1, settings.epochs + 1):
-        groups, rows, reserved, began = update_groups(len(part), settings.seed, epoch), [], {}, time.perf_counter()
+        groups, rows, began = update_groups(len(part), settings.seed, epoch), [], time.perf_counter()
         for turn, chosen in enumerate(np.array_split(np.arange(len(groups)), settings.turns)):
             for position, number in enumerate(order_of_turns(len(trainings), (epoch - 1) * settings.turns + turn)):
                 training = trainings[number]
@@ -186,13 +185,12 @@ def run(settings: Settings, part: Part, validation: Part, folder: Path, after_ep
                 training.model.train()
                 with training.dropout:
                     rows += [{"epoch": epoch, "turn": turn, "position": position, "group": int(i), **training.update(part, groups[i])} for i in chosen]
-                reserved[training.arm.name] = max(reserved.get(training.arm.name, 0), _reserved(settings.device) or 0)
         found = {}
         for training in trainings:
             scores = found[training.arm.name] = evaluate.summary(evaluate.pair_scores(training.model, validation))
             if scores["loss"] < min((e["validation"][training.arm.name]["loss"] for e in epochs), default=math.inf):
                 _write(folder / f"best-{training.arm.name}.pt", lambda path, t=training: torch.save(t.model.state_dict(), path))
-        epochs.append({"epoch": epoch, "validation": found, "reserved_bytes": reserved, "seconds": round(time.perf_counter() - began, 1)})
+        epochs.append({"epoch": epoch, "validation": found, "seconds": round(time.perf_counter() - began, 1)})
         _write(folder / f"updates-{epoch:02}.jsonl", lambda path, r=rows: path.write_text("".join(json.dumps(x) + "\n" for x in r), encoding="utf-8"))
         record = json.dumps({"settings": facts, "epochs": epochs, "starts": starts})
         _write(checkpoint, lambda path, r=record: torch.save({"record": r, "arms": {t.arm.name: t.state() for t in trainings}}, path))

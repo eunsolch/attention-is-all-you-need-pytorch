@@ -1,0 +1,181 @@
+{
+ "corpus": {
+  "url": "https://object.pouta.csc.fi/OPUS-Books/v1/moses/de-en.txt.zip",
+  "sha256": "556f5f2d9a954ee84bfd617e7648ed526312233d55b7bfd4d99cb3adbb5c75a3",
+  "pairs": 51467,
+  "books": {
+   "Bronte_Charlotte-Jane_Eyre": 8784,
+   "Carroll_Lewis-Alice_in_wonderland": 1103,
+   "Flaubert_Gustave-Madame_Bovary": 5908,
+   "Hugo_Victor-Notre_Dame_de_Paris": 9017,
+   "Kafka_Franz-Prozess": 3378,
+   "Kafka_Franz-Verwandlung": 675,
+   "Machiavelli_Niccolo_Principe": 682,
+   "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": 272,
+   "Tolstoy_Leo-Anna_Karenina_vol1": 9072,
+   "Tolstoy_Leo-Anna_Karenina_vol2": 8060,
+   "Twain_Mark-Tom_Sawyer": 4516
+  }
+ },
+ "split": {
+  "validation_authors": [
+   "Carroll",
+   "Poe"
+  ],
+  "test_authors": [
+   "Twain"
+  ],
+  "removed": {
+   "train_shares_a_side": 637,
+   "train_duplicates": 131,
+   "validation_shares_a_side_with_test": 2
+  }
+ },
+ "vocabulary": {
+  "size": 8000,
+  "special_tokens": [
+   "<pad>",
+   "<bos>",
+   "<eos>",
+   "<unk>"
+  ],
+  "used_in_training_source": 4961,
+  "used_in_training_target": 5835
+ },
+ "longest": 128,
+ "train_before_length_limit": {
+  "pairs": 44808,
+  "source_tokens": 1389660,
+  "target_tokens": 1564033,
+  "source_length": {
+   "mean": 31.01,
+   "p5": 7,
+   "p25": 14,
+   "p50": 24,
+   "p75": 40,
+   "p95": 78,
+   "p99": 124,
+   "p100": 653
+  },
+  "target_length": {
+   "mean": 34.91,
+   "p5": 7,
+   "p25": 15,
+   "p50": 27,
+   "p75": 45,
+   "p95": 89,
+   "p99": 141,
+   "p100": 729
+  },
+  "unknown_tokens": 0,
+  "books": {
+   "Bronte_Charlotte-Jane_Eyre": 8623,
+   "Flaubert_Gustave-Madame_Bovary": 5803,
+   "Hugo_Victor-Notre_Dame_de_Paris": 8932,
+   "Kafka_Franz-Prozess": 3371,
+   "Kafka_Franz-Verwandlung": 671,
+   "Machiavelli_Niccolo_Principe": 682,
+   "Tolstoy_Leo-Anna_Karenina_vol1": 8873,
+   "Tolstoy_Leo-Anna_Karenina_vol2": 7853
+  }
+ },
+ "train": {
+  "pairs": 44133,
+  "source_tokens": 1293981,
+  "target_tokens": 1448270,
+  "source_length": {
+   "mean": 29.32,
+   "p5": 7,
+   "p25": 13,
+   "p50": 24,
+   "p75": 39,
+   "p95": 72,
+   "p99": 98,
+   "p100": 128
+  },
+  "target_length": {
+   "mean": 32.82,
+   "p5": 7,
+   "p25": 15,
+   "p50": 27,
+   "p75": 44,
+   "p95": 82,
+   "p99": 109,
+   "p100": 128
+  },
+  "unknown_tokens": 0,
+  "books": {
+   "Bronte_Charlotte-Jane_Eyre": 8478,
+   "Flaubert_Gustave-Madame_Bovary": 5704,
+   "Hugo_Victor-Notre_Dame_de_Paris": 8764,
+   "Kafka_Franz-Prozess": 3357,
+   "Kafka_Franz-Verwandlung": 653,
+   "Machiavelli_Niccolo_Principe": 627,
+   "Tolstoy_Leo-Anna_Karenina_vol1": 8774,
+   "Tolstoy_Leo-Anna_Karenina_vol2": 7776
+  }
+ },
+ "validation": {
+  "pairs": 1373,
+  "source_tokens": 49838,
+  "target_tokens": 51124,
+  "source_length": {
+   "mean": 36.3,
+   "p5": 9,
+   "p25": 17,
+   "p50": 28,
+   "p75": 47,
+   "p95": 90,
+   "p99": 137,
+   "p100": 243
+  },
+  "target_length": {
+   "mean": 37.24,
+   "p5": 9,
+   "p25": 17,
+   "p50": 29,
+   "p75": 49,
+   "p95": 94,
+   "p99": 149,
+   "p100": 238
+  },
+  "unknown_tokens": 29,
+  "books": {
+   "Carroll_Lewis-Alice_in_wonderland": 1101,
+   "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": 272
+  }
+ },
+ "test": {
+  "pairs": 4516,
+  "source_tokens": 110424,
+  "target_tokens": 119052,
+  "source_length": {
+   "mean": 24.45,
+   "p5": 6,
+   "p25": 11,
+   "p50": 18,
+   "p75": 31,
+   "p95": 64,
+   "p99": 100,
+   "p100": 276
+  },
+  "target_length": {
+   "mean": 26.36,
+   "p5": 7,
+   "p25": 12,
+   "p50": 20,
+   "p75": 34,
+   "p95": 67,
+   "p99": 101,
+   "p100": 230
+  },
+  "unknown_tokens": 0,
+  "books": {
+   "Twain_Mark-Tom_Sawyer": 4516
+  }
+ },
+ "over_the_limit_but_kept": {
+  "validation": 26,
+  "test": 22
+ }
+}

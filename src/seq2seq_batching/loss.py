@@ -6,7 +6,7 @@ on how the group was divided, apart from rounding.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 import torch
 import torch.nn.functional as F
@@ -25,7 +25,7 @@ def teacher_forcing(target: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     return target[:, :-1], target[:, 1:]
 
 
-def accumulate(model: nn.Module, batches: Iterable[tuple[torch.Tensor, torch.Tensor]], tokens: int, smoothing: float = 0.0) -> torch.Tensor:
+def accumulate(model: nn.Module, batches: Iterable[tuple[torch.Tensor, torch.Tensor]], tokens: int, smoothing: float = 0.0, after_batch: Callable[[], object] = lambda: None) -> torch.Tensor:
     """Adds the gradient of the mean loss over ``tokens`` real target tokens, batch by batch, and returns that loss."""
     total = None
     for source, target in batches:
@@ -33,6 +33,8 @@ def accumulate(model: nn.Module, batches: Iterable[tuple[torch.Tensor, torch.Ten
         loss = loss_sum(model(source, given), expected, smoothing) / tokens
         loss.backward()
         total = loss.detach() if total is None else total + loss.detach()
+        del loss
+        after_batch()
     if total is None:
         raise ValueError("a group without batches has no loss")
     return total
