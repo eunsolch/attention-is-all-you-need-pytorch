@@ -87,7 +87,7 @@ def test_the_interval_is_that_of_whole_new_samples():
     pytest.importorskip("sacrebleu", reason='needs the "evaluation" extra')
     rng = np.random.default_rng(1)
     references = [" ".join(rng.choice(list("abcdefgh"), 9)) for _ in range(30)]
-    texts, other = ([" ".join(w if rng.random() < keep else "x" for w in r.split()) for r in references] for keep in (0.9, 0.7))
+    texts, other = ([" ".join(w for w in r.split() if rng.random() < keep) or "x" for r in references] for keep in (0.9, 0.7))
     metric, differences = evaluate.text_metrics()["bleu"], []
     for draw in np.random.default_rng(5).integers(0, 30, (50, 30)):
         a, b = (metric.corpus_score([x[i] for i in draw], [[references[i] for i in draw]]).score for x in (texts, other))

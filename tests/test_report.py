@@ -7,6 +7,8 @@ import shutil
 import pytest
 
 from benchmarks import plan, report, training
+from seq2seq_batching.batching import update_groups
+from seq2seq_batching.work import work
 
 RATE_ARMS = ("rate-0.0005", "rate-0.001", "rate-0.002")
 
@@ -103,6 +105,12 @@ def test_every_line_and_bar_shows_the_strategy_of_its_label(results, tmp_path, m
         assert memory == {k: [data["bytes"][d, n, k]["in-use"]["median"] / report.MB for n in plan.CLASSES] for k in plan.KINDS}
     padding = heights(figures["padding.png"][0].axes[0])
     assert padding == {k: [100 * data["padding"]["classes"][str(n)][k]["padding"] for n in plan.CLASSES] for k in plan.KINDS}
+    lengths = plan.lengths()
+    for ax, k in zip(figures["batches.png"][0].axes, plan.KINDS):
+        padded, real = (p.get_data().values for p in ax.patches)
+        assert len(real) == 512 and (real <= padded).all() and kind_of[ax.patches[1].get_label()] == k
+        found = work(plan.strategy(16, k).divide(update_groups(len(lengths.source), 0, 1)[0], *lengths), *lengths)
+        assert real.sum() == found.real_source + found.real_target and padded.sum() == found.padded_source + found.padded_target
     updates, minutes = figures["training.png"][0].axes[:2]
     shown = {line.get_label(): line for line in minutes.lines if not line.get_label().startswith("_")}
     assert {kind_of[label]: list(line.get_xdata()) for label, line in shown.items()} == {"random": [2, 4], "length": [1, 2], "budget": pytest.approx([2 / 3, 4 / 3]), "random-again": [2, 4]}
@@ -124,7 +132,7 @@ def test_an_own_folder_gets_its_own_tables_and_figures(results):
     pytest.importorskip("matplotlib", reason='needs the "report" extra')
     report.main(["--results", str(results)])
     assert "4.0 times as fast" in (results / "tables.md").read_text() and not (results / "figures.json").exists()
-    assert all((results / name).stat().st_size > 10_000 for name in ("padding.png", "benchmark.png", "training.png"))
+    assert all((results / name).stat().st_size > 10_000 for name in ("batches.png", "padding.png", "benchmark.png", "training.png"))
     with (results / "benchmark.csv").open(newline="") as f:
         rows = {(r["device"], r["pairs"], r["strategy"]): r for r in csv.DictReader(f)}
     assert len(rows) == 18 and rows["mps", "64", "budget"]["update_ms"] == "4100.0" and rows["mps", "64", "budget"]["reserved_mb"] == "6400.0" and rows["cpu", "16", "length"]["reserved_mb"] == ""

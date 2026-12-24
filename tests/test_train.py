@@ -6,8 +6,9 @@ import pytest
 import torch
 
 from seq2seq_batching import train
-from seq2seq_batching.batching import size_class
-from seq2seq_batching.config import TransformerConfig
+from seq2seq_batching.batching import pad, size_class
+from seq2seq_batching.config import PAD, TransformerConfig
+from seq2seq_batching.loss import teacher_forcing
 from seq2seq_batching.numerics import relative_error, together
 
 from .conftest import made_up_part
@@ -111,6 +112,16 @@ def test_the_dropout_seed_is_the_only_difference_of_the_control(tmp_path):
     train.run(replace(SETTINGS, arms=arms, epochs=1), made_up_part(120), made_up_part(20, seed=9), tmp_path)
     rows = {arm.name: [r["loss"] for r in train.updates(tmp_path) if r["arm"] == arm.name] for arm in arms}
     assert rows["random"] == rows["same"] and rows["random"] != rows["again"]
+
+
+def test_an_update_reports_the_smoothed_loss():
+    """0.9 for the right token and 0.1 for all together, as the protocol says."""
+    training, part = train.Training(ARMS[2], replace(SETTINGS, model=replace(SMALL, dropout=0.0))), made_up_part(20)
+    given, expected = teacher_forcing(pad(part.target))
+    with torch.no_grad():
+        log = training.model(pad(part.source), given).log_softmax(-1)[expected != PAD]
+    by_hand = -(0.9 * log[torch.arange(len(log)), expected[expected != PAD]] + 0.1 * log.mean(-1)).mean().item()
+    assert training.update(part, np.arange(20))["loss"] == pytest.approx(by_hand, rel=1e-5)
 
 
 def test_the_learning_rate_rises_and_then_falls():

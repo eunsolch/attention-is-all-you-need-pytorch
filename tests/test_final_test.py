@@ -2,8 +2,10 @@ import json
 
 import pytest
 
-from seq2seq_batching import final_test, prepare, train
+from seq2seq_batching import evaluate, final_test, prepare, train
 from seq2seq_batching.config import TransformerConfig
+
+from .conftest import made_up_part
 
 SMALL = TransformerConfig(vocab_size=300, width=16, heads=2, encoder_layers=1, decoder_layers=1, mlp_width=32, dropout=0.1, max_length=96)
 
@@ -30,6 +32,20 @@ def test_the_whole_path_from_sentences_to_the_test_result(tmp_path, sentences, m
     assert len(result["examples"]) == final_test.EXAMPLES and result["against_random_95"].keys() == {"length-0", "budget-0", "random-again-0", "length-1", "budget-1", "length-2", "budget-2"}
     with pytest.raises(FileExistsError, match="already opened"):
         final_test.run(runs, prepared, "cpu")
+
+
+class Words:
+    def decode(self, tokens):
+        return " ".join(map(str, tokens))
+
+
+def test_the_control_uses_the_wrong_sources(tiny):
+    pytest.importorskip("sacrebleu", reason='needs the "evaluation" extra')
+    part = made_up_part(40, longest=12)
+    other = evaluate.wrong_sources(part)
+    result, texts = final_test.judge(tiny, Words(), part, [" ".join(map(str, t[1:-1])) for t in part.target])
+    assert texts["wrong"] == [texts["right"][i] for i in other] != texts["right"]
+    assert result["wrong_source"]["loss"] == pytest.approx(evaluate.summary(evaluate.pair_scores(tiny, part, other))["loss"]) != result["right_source"]["loss"]
 
 
 def test_examples_are_chosen_by_chance_and_length_only():

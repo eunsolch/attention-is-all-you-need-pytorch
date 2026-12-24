@@ -17,7 +17,7 @@ RESULTS = ROOT / "docs" / "results"
 MODEL = TransformerConfig()
 CLASSES, KINDS, DEVICES = (16, 32, 64), ("random", "length", "budget"), ("cpu", "mps")
 LABELS = {"random": "Random", "length": "Length-aware", "budget": "Token budget"}
-DEVICE_LABELS = {"cpu": "CPU", "mps": "Apple GPU"}
+DEVICE_LABELS = {"cpu": "CPU", "mps": "Apple GPU", "cuda": "NVIDIA GPU"}
 THREADS, ROUNDS, REPEATS, UPDATES = 4, 6, 3, 4
 RATE = 1e-4
 

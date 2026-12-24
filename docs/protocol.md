@@ -41,7 +41,7 @@ Padding, the number of batches, and the attention work B S² for each encoder la
 
 ## Memory
 
-- **In use:** the highest value of PyTorch's counter (GPU) or of the memory allocator's counter (CPU) after every operation, above weights and optimizer. Memory that one operation takes and returns inside itself is not seen.
+- **In use:** the highest value of PyTorch's counter (GPU) or of the memory allocator's counter (CPU) after every operation, above weights and optimizer. Memory that one operation takes and returns inside itself is not seen. Free pieces above 3 GB are returned as in the training, which does not change this value.
 - **Reserved (GPU only):** what PyTorch has taken from the system after 4 updates, with the free pieces it keeps. Here nothing is returned, so that the difference between the strategies can be seen. The measurement stops at 4.5 GB. It runs in separate processes without the counter.
 - Three workloads, each in new processes. The memory of the whole process is only kept as raw data. Memory traffic and bandwidth are not measured.
 

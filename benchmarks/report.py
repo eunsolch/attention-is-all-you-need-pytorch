@@ -13,6 +13,10 @@ import json
 import re
 from pathlib import Path
 
+import numpy as np
+
+from seq2seq_batching.batching import update_groups
+
 from . import plan, stats, training
 from .plan import CLASSES, KINDS, LABELS, RESULTS, ROOT
 
@@ -255,6 +259,14 @@ def _bars(ax, values: dict[str, list[float]], show, *, title: str, ylabel: str |
         ax.set_ylabel(ylabel, fontsize=8.5, color=MUTED)
 
 
+def rectangles(kind: str, pairs: int, lengths: plan.Lengths) -> tuple[np.ndarray, np.ndarray]:
+    """Real and padded places of each pair of one update, batch by batch: what the figure of the batches shows."""
+    group = update_groups(len(lengths.source), 0, 1)[0]
+    batches = plan.strategy(pairs, kind).divide(group, *lengths)
+    real = np.concatenate([lengths.source[b] + lengths.target[b] for b in batches])
+    return real, np.concatenate([np.full(len(b), lengths.source[b].max() + lengths.target[b].max()) for b in batches])
+
+
 def draw(data: dict, out: Path) -> list[str]:
     import matplotlib
 
@@ -265,6 +277,20 @@ def draw(data: dict, out: Path) -> list[str]:
 
     def legend(fig, ax, count=3):
         fig.legend(*ax.get_legend_handles_labels(), loc="outside upper right", ncols=count, frameon=False, fontsize=9, labelcolor=INK)
+
+    # The 512 pairs of one update as rows, real tokens and padding
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 4.2), sharey=True, sharex=True, **layout)
+    for ax, k in zip(axes, KINDS):
+        real, padded = rectangles(k, 16, plan.lengths())
+        edges = np.arange(len(real) + 1)
+        ax.stairs(padded, edges, orientation="horizontal", fill=True, color="#d9d9d9", label="Padding")
+        ax.stairs(real, edges, orientation="horizontal", fill=True, color=COLOURS[k], label=LABELS[k])
+        _style(ax, grid="x")
+        ax.set_title(f"{LABELS[k]}: {1 - real.sum() / padded.sum():.0%} padding", fontsize=9.5, color=INK, loc="left")
+        ax.set_xlabel("Tokens, English and German together", fontsize=8.5, color=MUTED)
+        ax.set_ylim(len(real), 0)
+    axes[0].set_ylabel("512 sentence pairs, batch after batch", fontsize=8.5, color=MUTED)
+    _save(fig, "The same update, divided in three ways", "Coloured: real tokens. Grey: padding, which the model calculates with. 16 pairs in a batch, or a budget of 4,096 tokens.", out / "batches.png")
 
     # Calculated: padding and attention work
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.6), **layout)
@@ -307,7 +333,7 @@ def draw(data: dict, out: Path) -> list[str]:
     legend(fig, axes[0], 4)
     _save(fig, "Training", "Three repeats of each strategy. Only the time of the updates is counted, on the Apple GPU.", out / "training.png")
     plt.close("all")
-    return ["padding.png", "benchmark.png", "training.png"]
+    return ["batches.png", "padding.png", "benchmark.png", "training.png"]
 
 
 def hashes(folder: Path, names) -> dict[str, str]:
