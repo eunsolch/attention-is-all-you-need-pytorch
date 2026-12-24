@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seq2seq-batching"
+version = "0.1.0"
+description = "An encoder-decoder Transformer in PyTorch, and three ways to divide sentences of different length into batches: random, length-aware, and token budgets."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
+authors = [{ name = "Eunsol Choi" }]
+requires-python = ">=3.11"
+keywords = ["transformer", "batching", "padding", "training", "pytorch"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Upper limits, because this repository is not maintained continuously and a later major version may break it.
+dependencies = ["torch>=2.14,<3", "numpy>=2,<3"]
+
+[project.optional-dependencies]
+data = ["tokenizers>=0.22,<1"]
+evaluation = ["sacrebleu>=2.5,<3"]
+report = ["matplotlib>=3.8,<4"]
+test = ["pytest>=8,<10"]
+
+[project.urls]
+Repository = "https://github.com/eunsolch/attention-is-all-you-need-pytorch"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 125
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I"]
+ignore = ["E501", "B905"]
