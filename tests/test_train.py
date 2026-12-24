@@ -144,8 +144,10 @@ def test_the_rules_for_the_pilot():
     losses = {"rate-0.0005": (5, 4, 3.5), "rate-0.001": (4, 3, 3.2), "rate-0.002": (4, 3.1, 3.3)}
     result = {"epochs": [{"validation": {k: {"loss": v[i]} for k, v in losses.items()}} for i in range(3)], "best_epoch": {"rate-0.0005": 3, "rate-0.001": 2, "rate-0.002": 2}}
     assert train.chosen_rate(result) == (1e-3, 6)
-    result["best_epoch"]["rate-0.001"] = 18
+    result["best_epoch"]["rate-0.001"] = 3  # the last one: the loss was still falling
     assert train.chosen_rate(result) == (1e-3, 20)
+    many = {"epochs": [result["epochs"][1]] * 19, "best_epoch": {k: 18 for k in losses}}
+    assert train.chosen_rate(many) == (1e-3, 20)
 
 
 def test_the_final_runs_are_three_repeats_and_one_control():

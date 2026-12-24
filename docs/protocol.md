@@ -52,7 +52,7 @@ Padding, the number of batches, and the attention work B S² for each encoder la
 - **Pilot,** on validation data and with its own seed:
   1. *Class:* the one in which random batches need the least time for the median update, so that the baseline is not weakened.
   2. *Learning rate:* 5e-4, 1e-3 or 2e-3, by the lowest validation loss of the token budget within 12 epochs.
-  3. *Epochs:* four more than the chosen rate needed for its lowest loss, at most 20.
+  3. *Epochs:* four more than the chosen rate needed for its lowest loss, at most 20. **Added after the pilot and before the final training:** if the loss was still falling in the last epoch of the pilot, 20.
 - **Final:** three repeats (seeds 0, 1, 2) with all three strategies of the chosen class. All strategies of a repeat start with the same weights and see the same groups in the same order.
 - **Control for chance:** in repeat 0, random batches run a second time and differ only in the random numbers of dropout.
 - **Heat:** the strategies of a repeat take turns after about 22 updates, in changing order, in one process. Time ratios are taken from the same turn, so that they compare neighbours. Every update stores its time and the thermal state.
@@ -60,7 +60,17 @@ Padding, the number of batches, and the attention work B S² for each encoder la
 
 ### Result of the pilot
 
-PILOT
+All values are in [pilot.json](results/pilot.json).
+
+| Random batches of | 16 pairs | 32 pairs | 64 pairs |
+|---|---|---|---|
+| Median time of an update, Apple GPU | **2.28 s** | 3.10 s | 3.18 s |
+
+| Learning rate | 5e-4 | 1e-3 | 2e-3 |
+|---|---|---|---|
+| Lowest validation loss in 12 epochs | 4.914 | 4.547 | **4.265** |
+
+So the final training uses the class of 16 pairs and 4,096 tokens, a learning rate of 2e-3, and 20 epochs. All three rates had their lowest loss in the last epoch. The model would still improve with more training, and a higher rate might be better. Both were not tried, because the time on this laptop is limited and the question is about batches.
 
 ## Test part
 

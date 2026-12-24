@@ -252,9 +252,13 @@ def fastest_class(rows: list[dict]) -> int:
 
 
 def chosen_rate(result: dict) -> tuple[float, int]:
-    """The rate with the lowest validation loss, and the number of epochs for the final runs: four more than it needed, at most 20."""
+    """The rate with the lowest validation loss, and the number of epochs for the final runs: four more than it needed, at most 20.
+
+    If the loss was still falling in the last epoch of the pilot, nobody knows how many it needs. Then it is 20.
+    """
     best = min(RATES, key=lambda rate: min(e["validation"][f"rate-{rate:g}"]["loss"] for e in result["epochs"]))
-    return best, min(20, result["best_epoch"][f"rate-{best:g}"] + 4)
+    needed = result["best_epoch"][f"rate-{best:g}"]
+    return best, 20 if needed == len(result["epochs"]) else min(20, needed + 4)
 
 
 def final_settings(pairs: int, rate: float, epochs: int, device: str = "mps") -> list[Settings]:
