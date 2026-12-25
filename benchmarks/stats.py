@@ -71,6 +71,16 @@ def compare(rows: list[dict], slow: str, fast: str, rounds: int = plan.ROUNDS, n
     return found
 
 
+def calculated(rows: list[dict], slow: str, fast: str) -> dict[int, dict[str, float]]:
+    """{pairs: how many times more places and attention work ``slow`` has than ``fast``}: counted, for the same rounds in which the time was measured."""
+    values, found = accepted(rows), {}
+    device = next(iter(values))[0]  # every device calculates the same batches
+    for pairs in dict.fromkeys(k[1] for k in values):
+        both = [(values[device, pairs, slow, r]["work"], values[device, pairs, fast, r]["work"]) for d, n, k, r in values if (d, n, k) == (device, pairs, slow)]
+        found[pairs] = {"places": statistics.median((a["padded_source"] + a["padded_target"]) / (b["padded_source"] + b["padded_target"]) for a, b in both), "attention": statistics.median(a["attention"] / b["attention"] for a, b in both)}
+    return found
+
+
 def memory(runs: list[dict]) -> dict[tuple[str, int, str], dict]:
     """Bytes: the highest in use above weights and optimizer, and everything that PyTorch reserved for the GPU. Median and range of the
     workloads, and in how many of them the reserved memory reached the limit at which the measurement stops."""

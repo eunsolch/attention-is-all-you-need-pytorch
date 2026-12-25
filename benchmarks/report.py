@@ -49,6 +49,7 @@ def load(results: Path = RESULTS) -> dict:
     rows, rounds = data["latency"], data["latency_environment"]["rounds"]
     data["cells"] = stats.cells(rows)
     data["ratios"] = {(pair, name): stats.compare(rows, *pair, rounds, name) for pair in STEPS for name in ("update", "first", "whole")}
+    data["calculated"] = {pair: stats.calculated(rows, *pair) for pair in STEPS}
     data["bytes"] = stats.memory(data["memory"]["runs"])
     data["class"] = next(a["strategy"]["pairs"] for a in data["training"][0]["settings"]["arms"] if a["name"] == "random")
     return data
@@ -143,9 +144,24 @@ def overview_table(data: dict) -> str:
     return table(["Device", "Class", "Random", "Length-aware", "Token budget", "Length-aware against random", "Memory, random", "Memory, budget"], rows)
 
 
-def ratios_table(data: dict) -> str:
+def ratios_table(data: dict, name: str = "update") -> str:
     return table(["Device", "Class", "Random to length-aware", "Length-aware to token budget", "Random to token budget"],
-                 [[DEVICES[d], class_name(n), *(judged(data["ratios"][pair, "update"][d, n]) for pair in STEPS)] for d in measured(data) for n in CLASSES])
+                 [[DEVICES[d], class_name(n), *(judged(data["ratios"][pair, name][d, n]) for pair in STEPS)] for d in measured(data) for n in CLASSES])
+
+
+def whole_table(data: dict) -> str:
+    """The same ratios from lists of numbers to new weights."""
+    return ratios_table(data, "whole")
+
+
+def follows_table(data: dict) -> str:
+    """Does the time follow the number of places or the attention work?"""
+    devices, rows = measured(data), []
+    for n in CLASSES:
+        for pair in STEPS[:2]:
+            work = data["calculated"][pair][n]
+            rows.append([class_name(n), f"{LABELS[pair[0]]} to {LABELS[pair[1]].lower()}", f"{work['places']:.2f}", f"{work['attention']:.2f}", *(f"{data['ratios'][pair, 'update'][d, n]['ratio']:.2f}" for d in devices)])
+    return table(["Class", "Step", "Ratio of places, calculated", "Ratio of attention work, calculated", *(f"Ratio of times on the {DEVICES[d]}, measured" for d in devices)], rows)
 
 
 def throughput_table(data: dict) -> str:
@@ -163,7 +179,7 @@ def first_table(data: dict) -> str:
     for n in CLASSES if "mps" in measured(data) else ():
         for k in KINDS:
             c = data["cells"]["mps", n, k]
-            found.append([class_name(n), LABELS[k], ms(c["update_ms"]), ms(c["first_ms"]), f"{c['first_ms'] / c['update_ms'] - 1:+.0%}", f"{c['new_shapes']:.0%}"])
+            found.append([class_name(n), LABELS[k], ms(c["update_ms"]), ms(c["first_ms"]), f"{c['first_ms'] / c['update_ms'] - 1:+.0%}".replace("-0%", "+0%"), f"{c['new_shapes']:.0%}"])
     return table(["Class", "Strategy", "Shapes already seen", "First pass", "Difference", "Batches with a new shape"], found)
 
 
@@ -307,6 +323,7 @@ def draw(data: dict, out: Path) -> list[str]:
             continue
         _bars(row[0], {k: [data["cells"][d, n, k]["update_ms"] / 1000 for n in CLASSES] for k in KINDS}, lambda v: f"{v:.2f}", title=f"{name}: time of one update", ylabel="Seconds")
         _bars(row[1], {k: [data["bytes"][d, n, k]["in-use"]["median"] / MB for n in CLASSES] for k in KINDS}, lambda v: f"{v:,.0f}", title=f"{name}: highest memory in use", ylabel="MB above weights and optimizer")
+        row[1].yaxis.set_major_formatter("{x:,.0f}")
     legend(fig, axes[0, 0])
     _save(fig, "Time and memory of the same 512 pairs", f"Time: median of 24 updates in six rounds. Memory: median of three workloads. {data['latency_environment']['environment']['processor']}, float32. The scales differ.", out / "benchmark.png")
 

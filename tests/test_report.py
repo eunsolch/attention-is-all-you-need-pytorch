@@ -11,6 +11,7 @@ from seq2seq_batching.batching import update_groups
 from seq2seq_batching.work import work
 
 RATE_ARMS = ("rate-0.0005", "rate-0.001", "rate-0.002")
+PLACES = {"random": {"padded_source": 200_000, "padded_target": 220_000, "attention": 900}, "length": {"padded_source": 100_000, "padded_target": 110_000, "attention": 225}, "budget": {"padded_source": 125_000, "padded_target": 155_000, "attention": 250}}
 
 
 def made_up_run(seed, arms, losses):
@@ -31,7 +32,7 @@ def results(tmp_path):
         t = speed[k] * n / 16 * (1 + number / 100)
         whole = [{"ms": t, "forward": t / 2, "backward": t / 4, "cleaning": t / 16, "step": t / 8, "cleaned": 2}] * 4
         rows.append({"device": d, "round": number, "pairs": n, "kind": k, "accepted": True, "problems": [], "update": whole, "whole": [{"ms": 1.1 * t}] * 4,
-                     **({"parts": whole, "first": [{"ms": 1.5 * t}] * 4} if d == "mps" else {}), "work": {"real_source": 60000, "real_target": 68000, "batches": 512 * 4 // n, "shapes": 512 // n}, "new_shapes": 256 // n})
+                     **({"parts": whole, "first": [{"ms": 1.5 * t}] * 4} if d == "mps" else {}), "work": {"real_source": 60000, "real_target": 68000, "batches": 512 * 4 // n, "shapes": 512 // n, **PLACES[k]}, "new_shapes": 256 // n})
     for d, n, k, w in itertools.product(plan.DEVICES, plan.CLASSES, plan.KINDS, range(3)):
         runs.append({"device": d, "workload": w, "pairs": n, "kind": k, "what": "in-use", "before_bytes": report.MB, "peak_bytes": (1 + n * {"random": 30, "length": 29, "budget": 28}[k] + w) * report.MB})
         if d == "mps":
@@ -75,6 +76,24 @@ def test_tables_show_the_right_value_in_the_right_place(results):
     assert cells(t["speed"], "Random to length-aware") == ["2.00 (2.00 to 2.00), faster", "6", "2.00 to 2.00"]
     assert cells(t["test"], "2", "Length-aware") == ["4.500", "90.0", "31.0%", "5.25", "21.50", "5.500", "1.25", "15.50", "3.50 to 4.50"]
     assert cells(t["test"], "", "Untranslated source")[3:5] == ["0.28", "9.50"] and "a \\| b" in t["examples"]
+
+
+def test_calculated_work_stands_next_to_the_measured_time(results):
+    text = report.follows_table(report.load(results))
+    assert cells(text, "32 pairs / 8,192 tokens", "Random to length-aware") == ["2.00", "4.00", "4.00", "4.00"]
+    assert cells(text, "32 pairs / 8,192 tokens", "Length-aware to token budget") == ["0.75", "0.90", "2.00", "2.00"]
+
+
+def test_end_to_end_is_judged_by_its_own_times(results):
+    path = results / "latency.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    for r in rows:
+        if r["kind"] == "budget":
+            r["whole"] = [{"ms": 8 * u["ms"]} for u in r["whole"]]
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    data = report.load(results)
+    assert cells(report.ratios_table(data), "CPU", "16 pairs / 4,096 tokens")[1] == "2.00 (2.00 to 2.00), faster"
+    assert cells(report.whole_table(data), "CPU", "16 pairs / 4,096 tokens") == ["4.00 (4.00 to 4.00), faster", "0.25 (0.25 to 0.25), slower", "1.00 (1.00 to 1.00), no clear difference"]
 
 
 def test_tables_about_the_data_agree_with_the_statistics(results):
