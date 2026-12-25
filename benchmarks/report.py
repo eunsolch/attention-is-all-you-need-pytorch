@@ -118,6 +118,16 @@ def padding_table(data: dict) -> str:
     return table(["Class", "Strategy", "Padding", "Batches per epoch", "Pairs per batch", "Largest batch, places", "Attention work per pair, thousands", "Against random"], rows)
 
 
+def sizes_table(data: dict) -> str:
+    """Pairs in the batches of the token budget. The other strategies always have the same number."""
+    lengths, rows = plan.lengths(), []
+    for n in CLASSES:
+        strategy = plan.strategy(n, "budget")
+        sizes = [len(b) for epoch in range(1, data["padding"]["epochs"] + 1) for g in update_groups(len(lengths.source), 0, epoch) for b in strategy.divide(g, *lengths)]
+        rows.append([class_name(n), *(f"{np.percentile(sizes, q):.0f}" for q in (0, 25, 50, 75, 100)), f"{np.mean(np.array(sizes) == strategy.most_pairs):.0%}"])
+    return table(["Class", "Smallest batch", "25%", "Median", "75%", "Largest batch", "Batches with 128 pairs"], rows)
+
+
 def groups_table(data: dict) -> str:
     return table(["Pairs in an update", *(LABELS[k] for k in KINDS)], [[size, *(f"{kinds[k]['padding']:.1%}" for k in KINDS)] for size, kinds in data["padding"]["group_sizes"].items()])
 

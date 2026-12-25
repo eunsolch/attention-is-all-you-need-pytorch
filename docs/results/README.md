@@ -24,11 +24,25 @@ A **place** is one position in a batch, with a real token or with padding.
 
 51,467 pairs in the corpus. From the training part, 637 pairs were removed because one side also stands in another part, then 131 duplicates, then 675 pairs with more than 128 tokens on a side. Two validation pairs share a side with the test part and were removed as well. Validation and test keep their long sentences.
 
+The limit of 128 tokens cuts only the end of the distribution: the median stays at 24 English and 27 German tokens, the mean falls from 31.0 and 34.9 to 29.3 and 32.8, and the 99th percentile from 124 and 141 to 98 and 109.
+
 ## Padding and attention work
 
 This figure and the tables are calculated from the lengths of all training pairs. Nothing here is a measured time.
 
 ![Two bar charts for three classes. Padding: 62% to 70% with random batches, 13% to 27% with length-aware batches, 19% to 33% with a token budget. Attention work: a quarter to a third of random batches with both other strategies.](padding.png)
+
+### Batch sizes of the token budget
+
+<!-- sizes -->
+| Class | Smallest batch | 25% | Median | 75% | Largest batch | Batches with 128 pairs |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 pairs / 4,096 tokens | 1 | 27 | 41 | 68 | 128 | 1% |
+| 32 pairs / 8,192 tokens | 1 | 50 | 77 | 122 | 128 | 22% |
+| 64 pairs / 16,384 tokens | 13 | 64 | 128 | 128 | 128 | 57% |
+<!-- end -->
+
+Pairs in a batch, five epochs. The long sentences come in small batches and the short ones in large batches. The smallest ones hold what is left at the end of a group. The other two strategies always have 16, 32 or 64 pairs. In the largest class, more than half of the batches end at the limit of 128 pairs and not at the budget.
 
 ### More pairs to sort from
 

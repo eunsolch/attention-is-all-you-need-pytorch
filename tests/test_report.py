@@ -4,6 +4,7 @@ import json
 import re
 import shutil
 
+import numpy as np
 import pytest
 
 from benchmarks import plan, report, training
@@ -84,6 +85,13 @@ def test_tables_show_the_right_value_in_the_right_place(results):
     assert cells(t["against"], "3", "Token budget") == ["-0.250", "+1.25 (+1.00 to +1.50)", "-0.50 (-0.75 to -0.25)"] and cells(t["against"], "1", "Random, other dropout")[0] == "+0.000"
     assert cells(t["authors"], "Test", "Twain Mark-Tom Sawyer") == ["5.25, 5.25, 5.25", "5.25, 5.25, 5.25", "6.50, 6.50, 6.50"]
     assert cells(t["test"], "", "Untranslated source")[3:5] == ["0.28", "9.50"] and "a \\| b" in t["examples"]
+
+
+def test_batch_sizes_of_the_budget_by_hand(results, monkeypatch):
+    lengths = plan.Lengths(np.array([128] * 16 + [2] * 200), np.array([128] * 16 + [2] * 200))
+    monkeypatch.setattr(plan, "lengths", lambda: lengths)
+    text = report.sizes_table(report.load(results))
+    assert cells(text, "16 pairs / 4,096 tokens") == ["16", "16", "72", "128", "128", "33%"]  # five times 16 long pairs, then 128 and 72 short ones
 
 
 def test_calculated_work_stands_next_to_the_measured_time(results):

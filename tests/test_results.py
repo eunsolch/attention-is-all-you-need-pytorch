@@ -182,6 +182,10 @@ def time_and_memory_in_the_text(data) -> dict[str, list[str]]:
     batches = {d: np.array([[*b, r["before_bytes"]] for r in data["memory"]["runs"] if r["what"] == "in-use" and r["device"] == d for b in r["batches"]], float) for d in plan.DEVICES}
     fit = {what: [np.corrcoef(count(*b[:, :3].T), b[:, 3] - b[:, 4])[0, 1] ** 2 for b in batches.values()] for what, count in (("target", lambda n, s, t: n * t), ("attention", attention_work))}
 
+    middle = [[facts[part][f"{side}_length"][k] for side in ("source", "target")] for part in ("train_before_length_limit", "train") for k in ("p50", "mean", "p99")]
+    assert middle[0] == middle[3] and 0.6 < statistics.mean(share["random"]) < 0.7  # "the median stays", "about two thirds of the places"
+    assert min(used["mps", 64, "random"]["reserved"][k] for k in ("median", "lowest")) > 2 * peak["mps", 64, "random"]["highest"]  # "more than twice"
+
     # What the sentences say without a number
     verdicts = {name: {pair: {k: v["verdict"] for k, v in ratios[pair, name].items()} for pair in report.STEPS} for name in ("update", "whole")}
     assert all(set(verdicts[name][pair].values()) == {"faster"} for name in verdicts for pair in (first, both))
@@ -235,6 +239,7 @@ def time_and_memory_in_the_text(data) -> dict[str, list[str]]:
         ],
         "docs/results/README.md": [
             f"{facts['corpus']['pairs']:,} pairs in the corpus. From the training part, {removed['train_shares_a_side']} pairs were removed because one side also stands in another part, then {removed['train_duplicates']} duplicates, then {cut} pairs",
+            f"the median stays at {middle[0][0]} English and {middle[0][1]} German tokens, the mean falls from {middle[1][0]:.1f} and {middle[1][1]:.1f} to {middle[4][0]:.1f} and {middle[4][1]:.1f}, and the 99th percentile from {middle[2][0]} and {middle[2][1]} to {middle[5][0]} and {middle[5][1]}",
             f"no batch needs more than {limit['with']['largest_attention'] / 1e6:.2f} million comparisons instead of {limit['without']['largest_attention'] / 1e6:.2f} million. The price is {limit['with']['batches'] / limit['without']['batches'] - 1:.0%} more batches",
             f"**{ratios[second, 'update']['mps', 16]['ratio']:.2f} from length-aware batches to the budget is not a gain", f"**{ratios[both, 'update']['mps', 16]['ratio']:.2f} from random batches to the budget is too high",
             f"In the main pass, {sum(passes['random', 'update'])} of 24 updates with random batches returned memory", f"there the ratio is {ratios[both, 'whole']['mps', 16]['ratio']:.2f}", f"The {ratios[first, 'update']['mps', 16]['ratio']:.2f} from random to length-aware batches is not too high",

@@ -170,6 +170,17 @@ Six test sentences, chosen by a random number and not by quality, translated by 
 | Mrs. Thatcher recognized the ribbon and cried over it. | Frau Thatcher erkannte das Band und brach in Tränen aus. | Mrs. D Dent erkannte die Ritterkeit und rief sie über sie. |
 <!-- end -->
 
+## What this means for hardware
+
+These are conclusions from the measurements above, not measurements of their own.
+
+- **Useful work counts, not only peak performance.** A faster device calculates padding faster, too. With random batches, about two thirds of the places were padding on every device. Removing that work needs no new hardware.
+- **The longest sentences decide how much memory is needed.** On a device with little memory, capacity limits the largest batch and not the average one. Here, sorted batches of 16 needed a quarter of the memory of batches of 64 and lost no time.
+- **Irregular shapes cost capacity.** Freed pieces that do not fit the next batch stay reserved. Random batches of 64 reserved more than twice as much as they used at most.
+- **Small batches need work outside of the model.** Forming and moving each batch takes time, and on the GPU that decided between the two sorted strategies. The best strategy depends on the device.
+
+Bandwidth, utilization and energy were not measured.
+
 ## Data
 
 [OPUS Books](https://opus.nlpl.eu/legacy/Books.php): English and German sentences from eleven books, aligned by András Farkas. Free for personal, educational and research use. **Apart from the six test sentences above, the text is not in this repository,** and neither are the vocabulary and the trained weights.
