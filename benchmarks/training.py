@@ -82,6 +82,12 @@ def quality(records: list[dict], arm: str) -> dict:
     return {"differences": differences, "chance": chance, "verdict": verdict}
 
 
+def twins_apart(records: list[dict], last: int = 10) -> float:
+    """The largest difference that dropout alone made in one of the last epochs. In the best epoch it can be small by chance."""
+    epochs = next(r for r in records if "random-again" in r["best_epoch"])["epochs"][-last:]
+    return max(abs(e["validation"]["random-again"]["loss"] - e["validation"]["random"]["loss"]) for e in epochs)
+
+
 def update_hours(rows: list[dict], arm: str) -> float:
     """Time of all updates of one arm, without validation and without the turns of the others."""
     return sum(r["seconds"] for r in rows if r["arm"] == arm) / 3600

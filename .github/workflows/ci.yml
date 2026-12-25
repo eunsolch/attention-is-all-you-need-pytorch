@@ -61,3 +61,21 @@ jobs:
         run: ruff check
       - name: Test
         run: python -m pytest -q
+
+  readme:
+    # The README's install command, with the newest version of every package. The job above keeps versions fixed.
+    name: README installation and examples (newest versions)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install as the README says
+        run: pip install -e .
+      - name: Run both examples
+        run: |
+          pip install "pytest<10"
+          pip list
+          python -m pytest -q tests/test_readme.py

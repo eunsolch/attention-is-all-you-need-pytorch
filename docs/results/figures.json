@@ -1,0 +1,15 @@
+{
+  "figures": {
+    "batches.png": "325d5183f2e793bbea0beda294ba9586eea6400b4537171b32f5276e6b21cc56",
+    "padding.png": "e309c652d39e39067bc57cee53e7d9e4e90c322846ebc20d084d08647be33f99",
+    "benchmark.png": "20a9fddfe594b1a6618341f928e448389256edb76caadcf996c135a3d420e4df",
+    "training.png": "3108a8f24dd5b0320477f291bdddfd640e9f47aba0dddb80253a86dc9ac93ef4"
+  },
+  "drawn_from": {
+    "padding.json": "b378311ced9fd4a204d1f2794b53d3dc96c4edbf3f88326e9c7d21167dabf203",
+    "latency.jsonl": "685b1eb644b0176d89cddd76f1340e90ebc866ea84c18409005ddc05793a97d0",
+    "memory.json": "7982855144082b2de9d19e128711c2fd8cc0b57243fe787eb4a7c6a0c0115c97",
+    "training.json": "12d7ef5d0cee95d48428e5ee3cd53a82b5cf9699ed27e1f9938645cd55e9a17a",
+    "updates.csv": "a52115b34b64512c9c2d638fdb05302f4292f0565b681adddff8eb15dddadccb"
+  }
+}

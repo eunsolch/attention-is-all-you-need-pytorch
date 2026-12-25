@@ -1,0 +1,1130 @@
+{
+ "opened": "2026-12-25T14:46:50+00:00",
+ "commit": "79b4edfdac4e6f5b785d0ab75347e1af887db346",
+ "environment": {
+  "system": "Darwin arm64",
+  "python": "3.13.7",
+  "processor": "Apple M2",
+  "model": "Mac14,2",
+  "memory_gb": 8,
+  "performance_cores": 4,
+  "efficiency_cores": 4,
+  "macos": "27.3.1",
+  "packages": {
+   "torch": "2.16.0",
+   "numpy": "2.5.5",
+   "tokenizers": "0.23.3",
+   "sacrebleu": "2.6.0"
+  }
+ },
+ "copied_source": {
+  "validation": {
+   "bleu": 0.3278,
+   "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+   "chrf": 17.0853,
+   "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+  },
+  "test": {
+   "bleu": 1.3538,
+   "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+   "chrf": 16.4641,
+   "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+  }
+ },
+ "models": {
+  "random-0": {
+   "arm": "random",
+   "seed": 0,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.045777415680816,
+     "perplexity": 57.15560242848157,
+     "accuracy": 0.3008371801893436,
+     "tokens": 51124,
+     "bleu": 5.79,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.752,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.554308935170927,
+     "perplexity": 258.3483673462473,
+     "accuracy": 0.1435138095610672,
+     "tokens": 51124,
+     "bleu": 0.5431,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.6445,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      4.856,
+      5.6504
+     ],
+     "chrf": [
+      9.6131,
+      10.6504
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.993384581590434,
+      "perplexity": 54.238152506322734,
+      "accuracy": 0.3090702374936837,
+      "tokens": 39580,
+      "bleu": 6.4936,
+      "chrf": 31.0715
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.225412583152866,
+      "perplexity": 68.40271953712833,
+      "accuracy": 0.2726091476091476,
+      "tokens": 11544,
+      "bleu": 3.1689,
+      "chrf": 29.7068
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.592309062903404,
+     "perplexity": 98.72212277393994,
+     "accuracy": 0.26711857003662265,
+     "tokens": 119052,
+     "bleu": 3.8267,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 28.0072,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.903298390182809,
+     "perplexity": 366.24349174095016,
+     "accuracy": 0.13604979336760406,
+     "tokens": 119052,
+     "bleu": 0.1699,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 18.3091,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.458,
+      3.863
+     ],
+     "chrf": [
+      9.4179,
+      9.9758
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.592309062903404,
+      "perplexity": 98.72212277393994,
+      "accuracy": 0.26711857003662265,
+      "tokens": 119052,
+      "bleu": 3.8267,
+      "chrf": 28.0072
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "length-0": {
+   "arm": "length",
+   "seed": 0,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.0276809735958885,
+     "perplexity": 56.130591873863686,
+     "accuracy": 0.30111102417651203,
+     "tokens": 51124,
+     "bleu": 5.7123,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.3494,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.522715869806861,
+     "perplexity": 250.31393493157861,
+     "accuracy": 0.14717158281824583,
+     "tokens": 51124,
+     "bleu": 0.468,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.3165,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      4.8786,
+      5.6258
+     ],
+     "chrf": [
+      9.5496,
+      10.5492
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.969846638095927,
+      "perplexity": 52.97640565420306,
+      "accuracy": 0.31056088933804954,
+      "tokens": 39580,
+      "bleu": 6.251,
+      "chrf": 30.4885
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.225972986683941,
+      "perplexity": 68.44106340570828,
+      "accuracy": 0.2687110187110187,
+      "tokens": 11544,
+      "bleu": 3.5955,
+      "chrf": 29.8962
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.608835412457406,
+     "perplexity": 100.36719516257473,
+     "accuracy": 0.26661458858314013,
+     "tokens": 119052,
+     "bleu": 3.766,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.4781,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.89036042672734,
+     "perplexity": 361.5355679736113,
+     "accuracy": 0.13826731176292711,
+     "tokens": 119052,
+     "bleu": 0.119,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 18.1031,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.4347,
+      3.8463
+     ],
+     "chrf": [
+      9.0864,
+      9.6608
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.608835412457406,
+      "perplexity": 100.36719516257473,
+      "accuracy": 0.26661458858314013,
+      "tokens": 119052,
+      "bleu": 3.766,
+      "chrf": 27.4781
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "budget-0": {
+   "arm": "budget",
+   "seed": 0,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.039542937743236,
+     "perplexity": 56.80037556375781,
+     "accuracy": 0.2974141303497379,
+     "tokens": 51124,
+     "bleu": 5.9138,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 29.5402,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.540613573842294,
+     "perplexity": 254.83431116671397,
+     "accuracy": 0.1441788592441906,
+     "tokens": 51124,
+     "bleu": 0.5092,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 19.9354,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      5.021,
+      5.8061
+     ],
+     "chrf": [
+      9.0855,
+      10.1431
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.984361653209877,
+      "perplexity": 53.75096676705735,
+      "accuracy": 0.30598787266296107,
+      "tokens": 39580,
+      "bleu": 6.4524,
+      "chrf": 29.746
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.228738644762495,
+      "perplexity": 68.63060997530381,
+      "accuracy": 0.268018018018018,
+      "tokens": 11544,
+      "bleu": 3.6639,
+      "chrf": 28.8657
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.649855997663101,
+     "perplexity": 104.56992617910683,
+     "accuracy": 0.2644222692604912,
+     "tokens": 119052,
+     "bleu": 3.8376,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.1087,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.92386389277745,
+     "perplexity": 373.8534563831685,
+     "accuracy": 0.13586500016799383,
+     "tokens": 119052,
+     "bleu": 0.1181,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 17.7799,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.4999,
+      3.9114
+     ],
+     "chrf": [
+      9.0359,
+      9.5934
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.649855997663101,
+      "perplexity": 104.56992617910683,
+      "accuracy": 0.2644222692604912,
+      "tokens": 119052,
+      "bleu": 3.8376,
+      "chrf": 27.1087
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "random-again-0": {
+   "arm": "random-again",
+   "seed": 0,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.046285477950067,
+     "perplexity": 57.18464841151103,
+     "accuracy": 0.30116970503090523,
+     "tokens": 51124,
+     "bleu": 6.04,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.1638,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.556933630297194,
+     "perplexity": 259.0273437100861,
+     "accuracy": 0.14582192316720133,
+     "tokens": 51124,
+     "bleu": 0.3543,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.1921,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      5.2657,
+      6.1432
+     ],
+     "chrf": [
+      9.4163,
+      10.5394
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.990947396373315,
+      "perplexity": 54.106125035882265,
+      "accuracy": 0.30990399191510865,
+      "tokens": 39580,
+      "bleu": 6.5642,
+      "chrf": 30.412
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.2360187825938524,
+      "perplexity": 69.13207342206715,
+      "accuracy": 0.27122314622314625,
+      "tokens": 11544,
+      "bleu": 3.8492,
+      "chrf": 29.3404
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.620908932840776,
+     "perplexity": 101.58632532629564,
+     "accuracy": 0.26542183247656487,
+     "tokens": 119052,
+     "bleu": 3.9626,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.4977,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.920421497317863,
+     "perplexity": 372.56871750070053,
+     "accuracy": 0.13463864529785305,
+     "tokens": 119052,
+     "bleu": 0.1223,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 17.948,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.6351,
+      4.0451
+     ],
+     "chrf": [
+      9.2637,
+      9.8142
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.620908932840776,
+      "perplexity": 101.58632532629564,
+      "accuracy": 0.26542183247656487,
+      "tokens": 119052,
+      "bleu": 3.9626,
+      "chrf": 27.4977
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "random-1": {
+   "arm": "random",
+   "seed": 1,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.071323173761125,
+     "perplexity": 58.63449491137864,
+     "accuracy": 0.2957906267115249,
+     "tokens": 51124,
+     "bleu": 5.4542,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.0428,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.542499285331495,
+     "perplexity": 255.3153085237129,
+     "accuracy": 0.14327908614349424,
+     "tokens": 51124,
+     "bleu": 0.4391,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.4423,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      4.6373,
+      5.42
+     ],
+     "chrf": [
+      9.0842,
+      10.1096
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 4.027171024232877,
+      "perplexity": 56.1019754113857,
+      "accuracy": 0.3032844871147044,
+      "tokens": 39580,
+      "bleu": 5.9718,
+      "chrf": 30.2274
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.222704157677279,
+      "perplexity": 68.21770652900473,
+      "accuracy": 0.2700970200970201,
+      "tokens": 11544,
+      "bleu": 3.2927,
+      "chrf": 29.4354
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.565915747316451,
+     "perplexity": 96.15060337022497,
+     "accuracy": 0.265178241440715,
+     "tokens": 119052,
+     "bleu": 3.8666,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.6629,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.859607613759989,
+     "perplexity": 350.5865516881947,
+     "accuracy": 0.13650337667573834,
+     "tokens": 119052,
+     "bleu": 0.115,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 18.0902,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.5537,
+      3.9649
+     ],
+     "chrf": [
+      9.327,
+      9.8433
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.565915747316451,
+      "perplexity": 96.15060337022497,
+      "accuracy": 0.265178241440715,
+      "tokens": 119052,
+      "bleu": 3.8666,
+      "chrf": 27.6629
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "length-1": {
+   "arm": "length",
+   "seed": 1,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.041946698677073,
+     "perplexity": 56.937074317305786,
+     "accuracy": 0.2992919176903216,
+     "tokens": 51124,
+     "bleu": 5.9603,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 29.7779,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.532354150987289,
+     "perplexity": 252.7381951033528,
+     "accuracy": 0.14269227759956185,
+     "tokens": 51124,
+     "bleu": 0.4469,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.0226,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      5.1525,
+      5.9482
+     ],
+     "chrf": [
+      9.2412,
+      10.2936
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.99184520634935,
+      "perplexity": 54.15472386769763,
+      "accuracy": 0.3073269327943406,
+      "tokens": 39580,
+      "bleu": 6.4612,
+      "chrf": 30.0602
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.213725723827042,
+      "perplexity": 67.60795974518525,
+      "accuracy": 0.27174289674289676,
+      "tokens": 11544,
+      "bleu": 3.8123,
+      "chrf": 28.8392
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.5625600918235785,
+     "perplexity": 95.82849581313488,
+     "accuracy": 0.26853811779726505,
+     "tokens": 119052,
+     "bleu": 3.8069,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.2568,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.867229580018075,
+     "perplexity": 353.2689200303364,
+     "accuracy": 0.13689816214763298,
+     "tokens": 119052,
+     "bleu": 0.1087,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 17.7305,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.5069,
+      3.9069
+     ],
+     "chrf": [
+      9.2331,
+      9.8183
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.5625600918235785,
+      "perplexity": 95.82849581313488,
+      "accuracy": 0.26853811779726505,
+      "tokens": 119052,
+      "bleu": 3.8069,
+      "chrf": 27.2568
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "budget-1": {
+   "arm": "budget",
+   "seed": 1,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.040557937707506,
+     "perplexity": 56.85805721140862,
+     "accuracy": 0.30128706673969174,
+     "tokens": 51124,
+     "bleu": 6.018,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.3582,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.548687235625004,
+     "perplexity": 256.9000851647189,
+     "accuracy": 0.14277051873875285,
+     "tokens": 51124,
+     "bleu": 0.4092,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.269,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      5.2274,
+      6.0135
+     ],
+     "chrf": [
+      9.57,
+      10.6048
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.9897864588105723,
+      "perplexity": 54.04334765031698,
+      "accuracy": 0.3097524002021223,
+      "tokens": 39580,
+      "bleu": 6.5124,
+      "chrf": 30.6962
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.214634092830571,
+      "perplexity": 67.66940062147866,
+      "accuracy": 0.27226264726264726,
+      "tokens": 11544,
+      "bleu": 3.9281,
+      "chrf": 29.2378
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.587959538404629,
+     "perplexity": 98.29366096042381,
+     "accuracy": 0.2674125592178208,
+     "tokens": 119052,
+     "bleu": 3.946,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.5659,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.881589887331471,
+     "perplexity": 358.3785705537615,
+     "accuracy": 0.13401706817189127,
+     "tokens": 119052,
+     "bleu": 0.1417,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 17.9784,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.5886,
+      4.0125
+     ],
+     "chrf": [
+      9.3176,
+      9.8357
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.587959538404629,
+      "perplexity": 98.29366096042381,
+      "accuracy": 0.2674125592178208,
+      "tokens": 119052,
+      "bleu": 3.946,
+      "chrf": 27.5659
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "random-2": {
+   "arm": "random",
+   "seed": 2,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.057103906156461,
+     "perplexity": 57.80665492472083,
+     "accuracy": 0.29823566231124327,
+     "tokens": 51124,
+     "bleu": 5.7955,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.4173,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.532798488396974,
+     "perplexity": 252.85052109176476,
+     "accuracy": 0.14453094437055003,
+     "tokens": 51124,
+     "bleu": 0.4332,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.5171,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      4.9748,
+      5.7731
+     ],
+     "chrf": [
+      9.3937,
+      10.4203
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 4.007624243388819,
+      "perplexity": 55.01601052848358,
+      "accuracy": 0.3067963617988883,
+      "tokens": 39580,
+      "bleu": 6.4292,
+      "chrf": 30.7583
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.226750913462702,
+      "perplexity": 68.49432625631124,
+      "accuracy": 0.26888426888426886,
+      "tokens": 11544,
+      "bleu": 3.2781,
+      "chrf": 29.2884
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.619597343653035,
+     "perplexity": 101.45317313994734,
+     "accuracy": 0.26589221516648187,
+     "tokens": 119052,
+     "bleu": 3.7945,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.9191,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.9218919685730205,
+     "perplexity": 373.11697208787155,
+     "accuracy": 0.13460504653428754,
+     "tokens": 119052,
+     "bleu": 0.1611,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 18.3755,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.4225,
+      3.85
+     ],
+     "chrf": [
+      9.2644,
+      9.7985
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.619597343653035,
+      "perplexity": 101.45317313994734,
+      "accuracy": 0.26589221516648187,
+      "tokens": 119052,
+      "bleu": 3.7945,
+      "chrf": 27.9191
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "length-2": {
+   "arm": "length",
+   "seed": 2,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 3.9925076357216427,
+     "perplexity": 54.19060943194963,
+     "accuracy": 0.30451451373131994,
+     "tokens": 51124,
+     "bleu": 5.8488,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.2035,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.481185988038277,
+     "perplexity": 240.1313314472323,
+     "accuracy": 0.1457241217432126,
+     "tokens": 51124,
+     "bleu": 0.4767,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.2219,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      4.99,
+      5.8141
+     ],
+     "chrf": [
+      9.4355,
+      10.4971
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 3.9379105086396473,
+      "perplexity": 51.31127474535168,
+      "accuracy": 0.3144012127337039,
+      "tokens": 39580,
+      "bleu": 6.4224,
+      "chrf": 30.5703
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.179700488277549,
+      "perplexity": 65.34627830632778,
+      "accuracy": 0.27061677061677064,
+      "tokens": 11544,
+      "bleu": 3.408,
+      "chrf": 28.9846
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.515215923378785,
+     "perplexity": 91.39729870548614,
+     "accuracy": 0.27329234284178344,
+     "tokens": 119052,
+     "bleu": 3.8843,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.4808,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.817622209329845,
+     "perplexity": 336.17175647147116,
+     "accuracy": 0.1386536975439304,
+     "tokens": 119052,
+     "bleu": 0.2039,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 17.7974,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.468,
+      3.9162
+     ],
+     "chrf": [
+      9.3899,
+      9.9577
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.515215923378785,
+      "perplexity": 91.39729870548614,
+      "accuracy": 0.27329234284178344,
+      "tokens": 119052,
+      "bleu": 3.8843,
+      "chrf": 27.4808
+     }
+    },
+    "empty_translations": 0
+   }
+  },
+  "budget-2": {
+   "arm": "budget",
+   "seed": 2,
+   "best_epoch": 20,
+   "validation": {
+    "right_source": {
+     "loss": 4.049331754989332,
+     "perplexity": 57.359114293753635,
+     "accuracy": 0.2987637900007824,
+     "tokens": 51124,
+     "bleu": 5.8679,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 30.3135,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.52435416828699,
+     "perplexity": 250.7243599782982,
+     "accuracy": 0.14425710038338158,
+     "tokens": 51124,
+     "bleu": 0.407,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 20.5151,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      5.0882,
+      5.8557
+     ],
+     "chrf": [
+      9.3289,
+      10.2956
+     ]
+    },
+    "books": {
+     "Carroll_Lewis-Alice_in_wonderland": {
+      "loss": 4.003733694728063,
+      "perplexity": 54.802383894270555,
+      "accuracy": 0.3064679130874179,
+      "tokens": 39580,
+      "bleu": 6.4281,
+      "chrf": 30.6601
+     },
+     "Poe_Edgar_Allan-Fall_of_the_House_of_Usher": {
+      "loss": 4.205670218705635,
+      "perplexity": 67.0655311804824,
+      "accuracy": 0.27234927234927236,
+      "tokens": 11544,
+      "bleu": 3.4146,
+      "chrf": 29.1531
+     }
+    },
+    "empty_translations": 0
+   },
+   "test": {
+    "right_source": {
+     "loss": 4.57981967030644,
+     "perplexity": 97.49681105165914,
+     "accuracy": 0.2669085777643383,
+     "tokens": 119052,
+     "bleu": 3.8267,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 27.6023,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "wrong_source": {
+     "loss": 5.871052210406983,
+     "perplexity": 354.6219209030668,
+     "accuracy": 0.13618418842186608,
+     "tokens": 119052,
+     "bleu": 0.1171,
+     "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:intl|smooth:exp|version:2.6.0",
+     "chrf": 18.1761,
+     "chrf_signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:0|space:no|version:2.6.0"
+    },
+    "right_minus_wrong_95": {
+     "bleu": [
+      3.5226,
+      3.9198
+     ],
+     "chrf": [
+      9.1398,
+      9.7043
+     ]
+    },
+    "books": {
+     "Twain_Mark-Tom_Sawyer": {
+      "loss": 4.57981967030644,
+      "perplexity": 97.49681105165914,
+      "accuracy": 0.2669085777643383,
+      "tokens": 119052,
+      "bleu": 3.8267,
+      "chrf": 27.6023
+     }
+    },
+    "empty_translations": 0
+   }
+  }
+ },
+ "against_random_95": {
+  "length-0": {
+   "bleu": [
+    -0.2497,
+    0.1086
+   ],
+   "chrf": [
+    -0.7278,
+    -0.332
+   ]
+  },
+  "budget-0": {
+   "bleu": [
+    -0.1763,
+    0.1781
+   ],
+   "chrf": [
+    -1.0981,
+    -0.6942
+   ]
+  },
+  "random-again-0": {
+   "bleu": [
+    -0.0433,
+    0.3074
+   ],
+   "chrf": [
+    -0.7044,
+    -0.3083
+   ]
+  },
+  "length-1": {
+   "bleu": [
+    -0.2396,
+    0.1188
+   ],
+   "chrf": [
+    -0.6002,
+    -0.2042
+   ]
+  },
+  "budget-1": {
+   "bleu": [
+    -0.1081,
+    0.2522
+   ],
+   "chrf": [
+    -0.2987,
+    0.0915
+   ]
+  },
+  "length-2": {
+   "bleu": [
+    -0.109,
+    0.2741
+   ],
+   "chrf": [
+    -0.6439,
+    -0.2412
+   ]
+  },
+  "budget-2": {
+   "bleu": [
+    -0.1456,
+    0.2182
+   ],
+   "chrf": [
+    -0.5196,
+    -0.1014
+   ]
+  }
+ },
+ "examples": [
+  {
+   "source": "Tom said: \"Say, Jim, I'll fetch the water if you'll whitewash some.\"",
+   "reference": "Er sagte also: ,,Du, Jim, ich will Wasser holen, wenn du inzwischen anstreichen willst.\"",
+   "translation": "Ich sagte: »Stimme Jeimpfe ich mich holen, wenn Sie das Wasser wüßten.«"
+  },
+  {
+   "source": "One of 'em's old Muff Potter's voice.\"",
+   "reference": "Die eine Stimme gehört dem alten Muff Potter!\"",
+   "translation": "Einer von alten Potten Potten.«"
+  },
+  {
+   "source": "\"I dono--peep through the crack. Quick!\"",
+   "reference": ",,Ich weiß nicht -- schau durch die Ritze -- schnell!\"",
+   "translation": "»Ich dort, ich fühle mich durch den Raum!«"
+  },
+  {
+   "source": "\"And you shut him up sharp.\" \"I lay I did!",
+   "reference": ",,Und du leuchtetest ihm ordentlich heim.\"",
+   "translation": "»Und Sie sind geschlossen!«"
+  },
+  {
+   "source": "Did you carry anything there with you.\"",
+   "reference": "Hattet Ihr irgend etwas mit?\"",
+   "translation": "Haben Sie etwas zu Ihnen gebrauchen!«"
+  },
+  {
+   "source": "Mrs. Thatcher recognized the ribbon and cried over it.",
+   "reference": "Frau Thatcher erkannte das Band und brach in Tränen aus.",
+   "translation": "Mrs. D Dent erkannte die Ritterkeit und rief sie über sie."
+  }
+ ]
+}

@@ -49,9 +49,11 @@ def results(tmp_path):
     training.write_updates({s: [{"arm": a, "epoch": e, "turn": 0, "position": p, "group": g, "update": 2 * e + g - 1, "seconds": seconds[a], "dividing_seconds": 0.001, "batches": 9, "tokens": 30000, "loss": 4.0, "gradient": 1.0,
                                   "rate": 1e-3, "thermal": 0, "reserved_mb": 2000, "cleaned": 1} for e in (1, 2) for p, a in enumerate(names) for g in (0, 1)] for s, names in enumerate(arms)}, folder / "updates.csv")
     part = {"right_source": {"loss": 4.5, "perplexity": 90.0, "accuracy": 0.31, "bleu": 5.25, "chrf": 21.5}, "wrong_source": {"loss": 5.5, "perplexity": 244.0, "accuracy": 0.2, "bleu": 1.25, "chrf": 15.5},
-            "right_minus_wrong_95": {"bleu": [3.5, 4.5], "chrf": [5, 7]}}
-    models = {f"{a}-{s}": {"arm": a, "seed": s, "best_epoch": 2, "test": part, "validation": part} for s, names in enumerate(arms) for a in names}
-    (folder / "test.json").write_text(json.dumps({"models": models, "copied_source": {"test": {"bleu": 0.28, "chrf": 9.5}}, "examples": [{"source": "a | b", "reference": "c", "translation": "d"}]}))
+            "right_minus_wrong_95": {"bleu": [3.5, 4.5], "chrf": [5, 7]}, "books": {"Twain_Mark-Tom_Sawyer": {"bleu": 5.25, "chrf": 21.5}}}
+    better = {**part, "right_source": {"loss": 4.25, "perplexity": 70.0, "accuracy": 0.35, "bleu": 6.5, "chrf": 21.0}, "books": {"Twain_Mark-Tom_Sawyer": {"bleu": 6.5, "chrf": 21.0}}}
+    models = {f"{a}-{s}": {"arm": a, "seed": s, "best_epoch": 2, **dict.fromkeys(("test", "validation"), better if a == "budget" else part)} for s, names in enumerate(arms) for a in names}
+    against = {name: {"bleu": [1.0, 1.5], "chrf": [-0.75, -0.25]} for name, m in models.items() if m["arm"] != "random"}
+    (folder / "test.json").write_text(json.dumps({"models": models, "against_random_95": against, "copied_source": {"test": {"bleu": 0.28, "chrf": 9.5}}, "examples": [{"source": "a | b", "reference": "c", "translation": "d"}]}))
     return folder
 
 
@@ -73,8 +75,13 @@ def test_tables_show_the_right_value_in_the_right_place(results):
     assert cells(t["memory"], "CPU", "16 pairs / 4,096 tokens", "Token budget")[1] == "not available"
     assert cells(t["pilot"], "0.001") == ["4.1000", "2"]
     assert cells(t["training"], "1", "Random, other dropout") == ["4.0040", "+0.0040", "40.0%", "2", "4 min"] and cells(t["training"], "3", "Token budget") == ["4.1980", "-0.0020", "40.0%", "2", "1 min"]
+    assert cells(t["quality"], "Token budget") == ["-0.0020, -0.0020, -0.0020", "0.0040", "0.0040", "no clear difference"]
+    assert cells(t["trained"], "Length-aware") == ["2, 2, 2 min", "4.001, 4.101, 4.201", "5.25, 5.25, 5.25"] and "other dropout" not in t["trained"]
     assert cells(t["speed"], "Random to length-aware") == ["2.00 (2.00 to 2.00), faster", "6", "2.00 to 2.00"]
-    assert cells(t["test"], "2", "Length-aware") == ["4.500", "90.0", "31.0%", "5.25", "21.50", "5.500", "1.25", "15.50", "3.50 to 4.50"]
+    assert cells(t["test"], "2", "Length-aware") == ["4.500", "90.0", "31.0%", "5.25", "21.50"]
+    assert cells(t["control"], "2", "Length-aware") == ["5.500", "1.25", "15.50", "3.50 to 4.50", "5.00 to 7.00"]
+    assert cells(t["against"], "3", "Token budget") == ["-0.250", "+1.25 (+1.00 to +1.50)", "-0.50 (-0.75 to -0.25)"] and cells(t["against"], "1", "Random, other dropout")[0] == "+0.000"
+    assert cells(t["authors"], "Test", "Twain Mark-Tom Sawyer") == ["5.25, 5.25, 5.25", "5.25, 5.25, 5.25", "6.50, 6.50, 6.50"]
     assert cells(t["test"], "", "Untranslated source")[3:5] == ["0.28", "9.50"] and "a \\| b" in t["examples"]
 
 

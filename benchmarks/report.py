@@ -210,6 +210,22 @@ def training_table(data: dict) -> str:
     return table(["Repeat", "Batches", "Lowest validation loss", "Against random", "Token accuracy", "Epoch", "Time of all updates"], rows)
 
 
+def quality_table(data: dict) -> str:
+    records, rows = data["training"], []
+    for arm in ("length", "budget"):
+        found = training.quality(records, arm)
+        rows.append([LABELS[arm], ", ".join(f"{d:+.4f}" for d in found["differences"]), f"{found['chance']:.4f}", f"{training.twins_apart(records):.4f}", found["verdict"]])
+    return table(["Batches", "Lowest validation loss against random, three repeats", "Same strategy with other dropout: at the lowest loss", "The same, largest difference in the last ten epochs", "By the rule"], rows)
+
+
+def trained_table(data: dict) -> str:
+    """The three repeats of each strategy in one row."""
+    losses, seeds = training.best_losses(data["training"]), [r["settings"]["seed"] for r in data["training"]]
+    return table(["Batches", "Time of all updates", "Lowest validation loss", "BLEU on the test part"],
+                 [[LABELS[k], ", ".join(f"{60 * training.update_hours(data['updates'][s], k):.0f}" for s in seeds) + " min", ", ".join(f"{losses[s][k]:.3f}" for s in seeds),
+                   ", ".join(f"{data['test']['models'][f'{k}-{s}']['test']['right_source']['bleu']:.2f}" for s in seeds)] for k in KINDS])
+
+
 def speed_table(data: dict) -> str:
     rows = []
     for slow, fast in STEPS:
@@ -221,12 +237,39 @@ def speed_table(data: dict) -> str:
 def test_table(data: dict) -> str:
     rows = []
     for m in data["test"]["models"].values():
-        right, wrong, interval = m["test"]["right_source"], m["test"]["wrong_source"], m["test"]["right_minus_wrong_95"]
-        rows.append([str(m["seed"] + 1), ARMS[m["arm"]], f"{right['loss']:.3f}", f"{right['perplexity']:.1f}", f"{right['accuracy']:.1%}", f"{right['bleu']:.2f}", f"{right['chrf']:.2f}", f"{wrong['loss']:.3f}", f"{wrong['bleu']:.2f}", f"{wrong['chrf']:.2f}",
-                     "{:.2f} to {:.2f}".format(*interval["bleu"])])
+        right = m["test"]["right_source"]
+        rows.append([str(m["seed"] + 1), ARMS[m["arm"]], f"{right['loss']:.3f}", f"{right['perplexity']:.1f}", f"{right['accuracy']:.1%}", f"{right['bleu']:.2f}", f"{right['chrf']:.2f}"])
     copied = data["test"]["copied_source"]["test"]
-    rows.append(["", "Untranslated source", "", "", "", f"{copied['bleu']:.2f}", f"{copied['chrf']:.2f}", "", "", "", ""])
-    return table(["Repeat", "Batches", "Loss", "Perplexity", "Token accuracy", "BLEU", "chrF", "Loss, wrong source", "BLEU, wrong source", "chrF, wrong source", "BLEU gained by the right source, 95%"], rows)
+    rows.append(["", "Untranslated source", "", "", "", f"{copied['bleu']:.2f}", f"{copied['chrf']:.2f}"])
+    return table(["Repeat", "Batches", "Loss", "Perplexity", "Token accuracy", "BLEU", "chrF"], rows)
+
+
+def control_table(data: dict) -> str:
+    """The same models with the source of another sentence."""
+    rows = []
+    for m in data["test"]["models"].values():
+        wrong, gained = m["test"]["wrong_source"], m["test"]["right_minus_wrong_95"]
+        rows.append([str(m["seed"] + 1), ARMS[m["arm"]], f"{wrong['loss']:.3f}", f"{wrong['bleu']:.2f}", f"{wrong['chrf']:.2f}", *("{:.2f} to {:.2f}".format(*gained[k]) for k in ("bleu", "chrf"))])
+    return table(["Repeat", "Batches", "Loss, wrong source", "BLEU, wrong source", "chrF, wrong source", "BLEU gained by the right source, 95%", "chrF gained by the right source, 95%"], rows)
+
+
+def against_table(data: dict) -> str:
+    """Differences on the test part from the random batches of the same repeat."""
+    rows, models = [], data["test"]["models"]
+    for name, interval in data["test"]["against_random_95"].items():
+        m = models[name]
+        own, random = m["test"]["right_source"], models[f"random-{m['seed']}"]["test"]["right_source"]
+        rows.append([str(m["seed"] + 1), ARMS[m["arm"]], f"{own['loss'] - random['loss']:+.3f}", *("{:+.2f} ({:+.2f} to {:+.2f})".format(own[k] - random[k], *interval[k]) for k in ("bleu", "chrf"))])
+    return table(["Repeat", "Batches", "Loss", "BLEU (95%)", "chrF (95%)"], rows)
+
+
+def authors_table(data: dict) -> str:
+    """BLEU of each book, three repeats of every strategy."""
+    models, seeds, rows = data["test"]["models"], [r["settings"]["seed"] for r in data["training"]], []
+    for part in ("validation", "test"):
+        for book in models["random-0"][part]["books"]:
+            rows.append([part.capitalize(), book.replace("_", " "), *(", ".join(f"{models[f'{k}-{s}'][part]['books'][book]['bleu']:.2f}" for s in seeds) for k in KINDS)])
+    return table(["Part", "Book", *(LABELS[k] for k in KINDS)], rows)
 
 
 def examples_table(data: dict) -> str:

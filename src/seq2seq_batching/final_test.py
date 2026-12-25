@@ -1,6 +1,6 @@
 """Open the test part once, after all final trainings have ended. docs/protocol.md has the rules.
 
-    python -m seq2seq_batching.final_test      # about ten minutes on an Apple M2
+    python -m seq2seq_batching.final_test      # about an hour on an Apple M2
 
 Every model is used with the weights of its best epoch on the validation part. A second start is refused.
 """

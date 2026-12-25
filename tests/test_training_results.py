@@ -42,3 +42,8 @@ def test_time_to_a_loss_ends_with_the_epoch_that_reaches_it():
     found = record(0, {"random": [5, 4, 3], "length": [5, 4.1, 3.1]})
     assert training.hours_to_loss(found, updates, "random", 4) == 2 and training.hours_to_loss(found, updates, "length", 4) == 1.5
     assert training.hours_to_loss(found, updates, "length", 3) is None and training.update_hours(updates, "random") == pytest.approx(3)
+
+
+def test_twins_are_compared_in_every_late_epoch_and_not_only_in_the_best_one():
+    found = record(0, {"random": [9.0, 5.0, 4.5, 4.0], "random-again": [7.0, 5.1, 4.2, 4.0], "budget": [9, 5, 4, 4]})
+    assert training.twins_apart([found], last=3) == pytest.approx(0.3) and training.twins_apart([found], last=1) == 0
