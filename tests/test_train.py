@@ -124,6 +124,34 @@ def test_an_update_reports_the_smoothed_loss():
     assert training.update(part, np.arange(20))["loss"] == pytest.approx(by_hand, rel=1e-5)
 
 
+def test_the_clock_of_the_training_includes_everything(recorded):
+    """Dividing the group, making the tensors, every batch, and the step; and it starts and stops after waiting for the device."""
+    training = train.Training(train.Arm("a", train.Strategy("random", pairs=10), 1e-3), SETTINGS)
+    order = recorded(train, "pad", training.model, training.optimizer)
+    found = training.update(made_up_part(20), np.arange(20))
+    assert "".join(order) == "wt" + "t" + 2 * "xxfbr" + "s" + "wt" and (found["seconds"], found["dividing_seconds"]) == (2.0, 1.0)
+
+
+def test_the_optimizer_is_the_one_of_the_protocol():
+    training = train.Training(ARMS[0], replace(SETTINGS, largest_gradient=0.01))
+    found = training.update(made_up_part(20), np.arange(20))
+    assert isinstance(training.optimizer, torch.optim.Adam) and (training.optimizer.defaults["betas"], training.optimizer.defaults["eps"]) == ((0.9, 0.98), 1e-9)
+    assert found["gradient"] > 0.02 and together(p.grad for p in training.model.parameters()).norm() == pytest.approx(0.01, rel=1e-3)
+
+
+def test_the_best_weights_stay_when_the_loss_rises_again(tmp_path, monkeypatch):
+    losses, seen = [3.0, 2.0, 4.0], []
+
+    def scores(model, validation):
+        seen.append(together(model.state_dict().values()).clone())
+        return losses[len(seen) - 1]
+
+    monkeypatch.setattr(train.evaluate, "pair_scores", scores)
+    monkeypatch.setattr(train.evaluate, "summary", lambda loss: {"loss": loss})
+    result = train.run(replace(SETTINGS, epochs=3, arms=ARMS[:1]), made_up_part(60), made_up_part(10), tmp_path)
+    assert result["best_epoch"] == {"random": 2} and torch.equal(weights(tmp_path), seen[1]) and not torch.equal(seen[1], seen[2])
+
+
 def test_the_learning_rate_rises_and_then_falls():
     rates = [train.learning_rate(u, 1e-3, 400) for u in (1, 200, 400, 1600)]
     assert rates == pytest.approx([2.5e-6, 5e-4, 1e-3, 5e-4])

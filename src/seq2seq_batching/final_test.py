@@ -2,7 +2,8 @@
 
     python -m seq2seq_batching.final_test      # about an hour on an Apple M2
 
-Every model is used with the weights of its best epoch on the validation part. A second start is refused.
+Every model is used with the weights of its best epoch on the validation part. After it has finished, a second start is refused.
+An interruption loses everything, and the next start begins again: the results are written at the end.
 """
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 
     python -m seq2seq_batching.train speed       # which batch size is fastest for random batches, about 15 minutes
     python -m seq2seq_batching.train rates       # three learning rates on validation data, about an hour
-    python -m seq2seq_batching.train final       # all strategies, three repeats, about 7 hours on an Apple M2
+    python -m seq2seq_batching.train final       # all strategies, three repeats, about 8 hours on an Apple M2
 
 An interrupted run continues with the same command and loses at most one epoch. The test part is never read here.
 

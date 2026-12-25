@@ -174,6 +174,17 @@ def parts_table(data: dict) -> str:
                  [[DEVICES[d], class_name(n), LABELS[k], f"{c['batches_per_update']:.1f}", ms(c["forward_ms"]), ms(c["backward_ms"]), ms(c["cleaning_ms"]), ms(c["step_ms"]), ms(c["whole_ms"])] for d in measured(data) for n in CLASSES for k in KINDS for c in [data["cells"][d, n, k]]])
 
 
+def returned_table(data: dict) -> str:
+    """How many updates on the GPU returned free memory, in each pass of the time benchmark."""
+    rows = []
+    for n in CLASSES if "mps" in measured(data) else ():
+        for k in KINDS:
+            runs = [r for r in data["latency"] if r["accepted"] and (r["device"], r["pairs"], r["kind"]) == ("mps", n, k)]
+            passes = [[u["cleaned"] > 0 for r in runs for u in r[name]] for name in ("first", "update", "parts", "whole")]
+            rows.append([class_name(n), LABELS[k], *(f"{sum(p)} of {len(p)}" for p in passes)])
+    return table(["Class", "Strategy", "First pass", "Update alone (main value)", "Parts of an update", "End to end"], rows)
+
+
 def first_table(data: dict) -> str:
     found = []
     for n in CLASSES if "mps" in measured(data) else ():

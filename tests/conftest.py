@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import torch
@@ -34,6 +36,30 @@ def made_up_part(count: int = 200, longest: int = 40, seed: int = 0, vocabulary:
     lengths = [np.clip(base * rng.lognormal(0, 0.2, count), 1, longest - 1).astype(int) for _ in range(2)]
     words = [[rng.integers(4, vocabulary, n) for n in side] for side in lengths]
     return Part([np.array([*w, EOS]) for w in words[0]], [np.array([BOS, *w, EOS]) for w in words[1]], ["Nobody-Nothing"] * count)
+
+
+@pytest.fixture
+def recorded(monkeypatch):
+    """Writes down in which order a timed update waits (w), reads the clock (t), makes tensors (x), calculates forward (f) and
+    backward (b), returns free memory (r) and makes the step (s). The clock moves on by one second each time it is read.
+    """
+    def watch(module, name, model, optimizer) -> list[str]:
+        order: list[str] = []
+
+        def note(letter, function=lambda *_, **__: None):
+            return lambda *a, **k: (order.append(letter), function(*a, **k))[1]
+
+        make = getattr(module, name) if hasattr(module, name) else getattr(module.plan, name)
+        monkeypatch.setattr(module if hasattr(module, name) else module.plan, name, note("x", make))
+        monkeypatch.setattr(module, "synchronize", note("w"))
+        monkeypatch.setattr(module, "return_free_memory", note("r", lambda *_: True))
+        monkeypatch.setattr(module, "time", SimpleNamespace(perf_counter=note("t", lambda: float(order.count("t")))))
+        monkeypatch.setattr(optimizer, "step", note("s", optimizer.step))
+        model.register_forward_pre_hook(note("f"))
+        next(model.parameters()).register_hook(note("b"))
+        return order
+
+    return watch
 
 
 @pytest.fixture

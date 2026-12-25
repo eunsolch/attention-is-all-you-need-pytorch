@@ -2,7 +2,7 @@
 
     python -m benchmarks.latency --out artifacts/my-mac
 
-Needs mains power and a Mac that does nothing else, for about an hour and a half on an Apple M2. The corpus is not needed: the
+Needs mains power and a Mac that does nothing else, for about 75 minutes on an Apple M2. The corpus is not needed: the
 sentence lengths in docs/results are enough. Each measurement is written to the file at once, and rejected ones stay there.
 After an interruption the same command continues with what is missing.
 """

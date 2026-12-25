@@ -31,8 +31,8 @@ def results(tmp_path):
     for d, number, (n, k) in itertools.product(plan.DEVICES, range(plan.ROUNDS), itertools.product(plan.CLASSES, plan.KINDS)):
         t = speed[k] * n / 16 * (1 + number / 100)
         whole = [{"ms": t, "forward": t / 2, "backward": t / 4, "cleaning": t / 16, "step": t / 8, "cleaned": 2}] * 4
-        rows.append({"device": d, "round": number, "pairs": n, "kind": k, "accepted": True, "problems": [], "update": whole, "whole": [{"ms": 1.1 * t}] * 4,
-                     **({"parts": whole, "first": [{"ms": 1.5 * t}] * 4} if d == "mps" else {}), "work": {"real_source": 60000, "real_target": 68000, "batches": 512 * 4 // n, "shapes": 512 // n, **PLACES[k]}, "new_shapes": 256 // n})
+        rows.append({"device": d, "round": number, "pairs": n, "kind": k, "accepted": True, "problems": [], "update": whole, "whole": [{"ms": 1.1 * t, "cleaned": int(i == 0)} for i in range(4)],
+                     **({"parts": whole, "first": [{"ms": 1.5 * t, "cleaned": 0}] * 4} if d == "mps" else {}), "work": {"real_source": 60000, "real_target": 68000, "batches": 512 * 4 // n, "shapes": 512 // n, **PLACES[k]}, "new_shapes": 256 // n})
     for d, n, k, w in itertools.product(plan.DEVICES, plan.CLASSES, plan.KINDS, range(3)):
         runs.append({"device": d, "workload": w, "pairs": n, "kind": k, "what": "in-use", "before_bytes": report.MB, "peak_bytes": (1 + n * {"random": 30, "length": 29, "budget": 28}[k] + w) * report.MB})
         if d == "mps":
@@ -70,6 +70,7 @@ def test_tables_show_the_right_value_in_the_right_place(results):
     assert cells(t["ratios"], "Apple GPU", "16 pairs / 4,096 tokens") == ["4.00 (4.00 to 4.00), faster", "2.00 (2.00 to 2.00), faster", "8.00 (8.00 to 8.00), faster"]
     assert cells(t["throughput"], "CPU", "16 pairs / 4,096 tokens")[2] == "31,220 (30,476 to 32,000)"
     assert cells(t["parts"], "Apple GPU", "64 pairs / 16,384 tokens", "Token budget") == ["8.0", "2,050 ms", "1,025 ms", "256 ms", "512 ms", "4,510 ms"]
+    assert cells(t["returned"], "16 pairs / 4,096 tokens", "Length-aware") == ["0 of 24", "24 of 24", "24 of 24", "6 of 24"]
     assert cells(t["first"], "16 pairs / 4,096 tokens", "Length-aware") == ["2,050 ms", "3,075 ms", "+50%", "12%"]
     assert cells(t["memory"], "Apple GPU", "64 pairs / 16,384 tokens", "Random") == ["1,921 MB (1,920 to 1,922)", "6,400 MB (6,400 to 6,400), stopped in 2 of 3"]
     assert cells(t["memory"], "CPU", "16 pairs / 4,096 tokens", "Token budget")[1] == "not available"

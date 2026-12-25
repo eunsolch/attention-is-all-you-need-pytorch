@@ -11,7 +11,7 @@
 | `assets/figure1.png` to `figure4.png` | Figures and formulas of the [paper](https://arxiv.org/abs/1706.03762) by Vaswani et al. | Removed. The MIT License of this repository cannot cover them |
 | `assets/figure5.png` | Own plot of the old training | Removed. The numbers are below |
 
-`model.py`, `mask.py`, `data.py` and `train.py` were compared line by line with The Annotated Transformer, with PyTorch's example of a Transformer language model, and with a widely used public implementation. Only short standard lines are the same, such as `self.w_q = nn.Linear(d_model, d_model)`. The removed files remain in the Git history.
+`model.py`, `mask.py`, `data.py` and `train.py` were compared line by line with The Annotated Transformer, with PyTorch's example of a Transformer language model, and with [hyunwoongko/transformer](https://github.com/hyunwoongko/transformer), a widely used implementation. Only short standard lines are the same, such as `self.w_q = nn.Linear(d_model, d_model)`. The removed files remain in the Git history.
 
 ## The old training result
 

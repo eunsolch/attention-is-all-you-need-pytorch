@@ -2,7 +2,7 @@
 
     python -m benchmarks.memory --out artifacts/my-mac
 
-Needs macOS, about 25 minutes. Other programs hardly change these numbers, so the Mac may be used meanwhile. After an
+Needs macOS, about 30 minutes. Other programs hardly change these numbers, so the Mac may be used meanwhile. After an
 interruption the same command continues.
 """
 from __future__ import annotations

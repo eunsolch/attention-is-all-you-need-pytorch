@@ -42,7 +42,7 @@ This figure and the tables are calculated from the lengths of all training pairs
 | 2048 | 66.5% | 10.9% | 13.9% |
 <!-- end -->
 
-Class of 32 pairs and 8,192 tokens, one epoch. Random batches gain nothing from a larger group. Sorted ones do, because their neighbours become more similar. But one group is one step of the optimizer, so larger groups also mean fewer steps in an epoch. All measurements here use 512.
+Class of 32 pairs and 8,192 tokens, one epoch. Random batches gain nothing from a larger group. Sorted ones do, because their neighbours become more similar. But one group is one step of the optimizer, so larger groups also mean fewer steps in an epoch. All measurements here use 512. This table and the next two show the first epoch only. The [tables of the three classes](../../README.md#what-padding-wastes) are means of five epochs.
 
 ### What to sort by
 
@@ -138,7 +138,30 @@ The same ratios with dividing the group, padding, and moving the tensors to the 
 | Apple GPU | 64 pairs / 16,384 tokens | Token budget | 5.0 | 361 ms | 735 ms | 44 ms | 7 ms | 1,090 ms |
 <!-- end -->
 
-Medians. On the GPU, the parts were timed in a pass of their own with waiting after each part, so together they take longer than one update.
+Medians. On the GPU, the parts were timed in a pass of their own with waiting after each part, so together they take longer than one update. The column "Returning memory" belongs to that pass, too. The other passes returned memory more often, as the next table shows.
+
+### Returned memory
+
+<!-- returned -->
+| Class | Strategy | First pass | Update alone (main value) | Parts of an update | End to end |
+| --- | --- | --- | --- | --- | --- |
+| 16 pairs / 4,096 tokens | Random | 21 of 24 | 21 of 24 | 0 of 24 | 0 of 24 |
+| 16 pairs / 4,096 tokens | Length-aware | 0 of 24 | 4 of 24 | 2 of 24 | 0 of 24 |
+| 16 pairs / 4,096 tokens | Token budget | 0 of 24 | 0 of 24 | 0 of 24 | 0 of 24 |
+| 32 pairs / 8,192 tokens | Random | 24 of 24 | 24 of 24 | 16 of 24 | 20 of 24 |
+| 32 pairs / 8,192 tokens | Length-aware | 14 of 24 | 20 of 24 | 18 of 24 | 21 of 24 |
+| 32 pairs / 8,192 tokens | Token budget | 16 of 24 | 17 of 24 | 2 of 24 | 5 of 24 |
+| 64 pairs / 16,384 tokens | Random | 24 of 24 | 24 of 24 | 24 of 24 | 24 of 24 |
+| 64 pairs / 16,384 tokens | Length-aware | 24 of 24 | 24 of 24 | 22 of 24 | 24 of 24 |
+| 64 pairs / 16,384 tokens | Token budget | 24 of 24 | 24 of 24 | 24 of 24 | 24 of 24 |
+<!-- end -->
+
+After every batch, the free pieces are returned if more than 3 GB is reserved ([rules](../protocol.md#what-is-compared)). The table counts the updates on the GPU in which that happened. In the larger classes it is normal. **In the class of 16 it is rare in the training, 2 of 17,400 updates, but it distorts two ratios of the update alone:**
+
+- **2.54 from random batches to the budget is too high for real use.** In the main pass, 21 of 24 updates with random batches returned memory, and none with the budget did. End to end, neither did, and there the ratio is 2.29. In the training it was 2.27.
+- **1.20 from length-aware batches to the budget is not a gain of the budget.** Each of the six processes with sorted batches of 16 returned memory once. The update in which this happens takes 1.7 to 2.1 times as long as the others. By chance it was in the main pass in four of the six rounds, with 1.5 to 1.8 s. The median of the other 20 updates is 0.83 s, against 0.85 s with the budget. The rule of all six rounds says "no clear difference", and that is right.
+
+The 2.11 from random to length-aware batches is not too high. Both sides contain such updates, and those on the sorted side lower the ratio more than the others raise it. The returned memory is also the reason why random batches of 16 take longer for the update alone (2,174 ms) than end to end (2,100 ms).
 
 ### New shapes on the GPU
 
@@ -155,12 +178,6 @@ Medians. On the GPU, the parts were timed in a pass of their own with waiting af
 | 64 pairs / 16,384 tokens | Length-aware | 1,032 ms | 1,039 ms | +1% | 79% |
 | 64 pairs / 16,384 tokens | Token budget | 1,099 ms | 1,116 ms | +2% | 88% |
 <!-- end -->
-
-### One long update with sorted batches of 16
-
-The ratio of 1.20 from length-aware batches to the budget on the GPU is **not a gain of the budget.** Each of the six processes with sorted batches of 16 passed the limit of 3 GB once and returned its free memory. The update in which this happens takes 1.7 to 2.1 times as long as the others. By chance it was in the main pass in four of the six rounds, with 1.5 to 1.8 s. The median of the other 20 updates is 0.83 s, against 0.85 s with the budget. The budget never reached the limit. The rule of all six rounds says "no clear difference", and that is right.
-
-How often this happens in a long training is part of the time measured there ([training](#training)).
 
 ### Conditions
 
@@ -207,6 +224,8 @@ Median of three workloads (lowest to highest), 1 MB is 1,048,576 bytes. **In use
 | 0.002 | 4.2654 | 12 |
 <!-- end -->
 
+The learning rates were compared with the token budget only. Random and length-aware batches use the same rate without a search of their own.
+
 The class of 16 pairs / 4,096 tokens had the fastest random batches ([rules](../protocol.md#result-of-the-pilot)). The final trainings ran from 0:00 to 7:45 on December 25, 2026, without an interruption.
 
 ### Quality
@@ -233,7 +252,7 @@ The class of 16 pairs / 4,096 tokens had the fastest random batches ([rules](../
 | Token budget | -0.0062, -0.0308, -0.0078 | 0.0005 | 0.0309 | better |
 <!-- end -->
 
-**The rule says "better", and this page does not rely on it.** The rule compares each difference with the distance of two runs that differ only in the random numbers of dropout. It looks only at their lowest losses, and these were almost equal by chance. In other epochs the same two runs were much further apart. A better rule would have used several such pairs. What the data do show: in none of the three repeats was a strategy worse than random batches.
+**The rule says "better", and this page does not rely on it.** The rule compares each difference with the distance of two runs that differ only in the random numbers of dropout. It looks only at their lowest losses, and these were almost equal by chance. In other epochs the same two runs were much further apart. A better rule would have used several such pairs. What the data do show: in none of the three repeats was the lowest validation loss of a strategy higher than that of random batches.
 
 All runs had their lowest loss in the last epoch. The models would still improve with more training.
 
@@ -249,7 +268,7 @@ All runs had their lowest loss in the last epoch. The models would still improve
 
 Ratios of neighbouring turns with the same groups of pairs. This is the complete time of an update, with dividing the group, padding, moving the tensors, and reading the loss.
 
-- **The budget is faster here, although the [update alone](#one-update) shows no clear difference.** The training agrees with the measurement [end to end](#end-to-end): 1.15 and 1.14. In this class on the GPU, the end-to-end time is 6.0 ms per batch longer than the update alone with length-aware batches, and 6.2 ms with the budget. With 32.0 and 10.3 batches per update, that is as much as the whole difference. This is an explanation from two measurements, not a measurement of its own. In the larger classes the same calculation does not work, because returning memory changes both times.
+- **The budget is faster here, although the [update alone](#one-update) shows no clear difference.** The training agrees with the measurement [end to end](#end-to-end): 1.15 and 1.14. In this class on the GPU, the end-to-end time is 6.0 ms per batch longer than the update alone with length-aware batches, and 6.2 ms with the budget. With 32.0 and 10.3 batches per update, that is as much as the whole difference. This is an explanation from two measurements, not a measurement of its own. For random batches of 16 and in the larger classes, the same calculation gives no usable value, because the two passes [returned memory](#returned-memory) in different numbers of updates.
 - **Heat:** the thermal state was "serious" in 99% of the updates. The median update took 10% to 13% longer than in the benchmark, where the Mac was cool. So the minutes are those of a warm laptop without a fan. The ratios compare neighbours and are hardly affected.
 - **Memory:** the limit of 3 GB was reached in 2 of 17,400 updates. Every turn starts with returning the free memory of the one before.
 
@@ -273,7 +292,7 @@ Twain's "The Adventures of Tom Sawyer", 4,516 pairs. It was opened once, after t
 |  | Untranslated source |  |  |  | 1.35 | 16.46 |
 <!-- end -->
 
-BLEU and chrF go from 0 to 100, higher is better. They were calculated with sacreBLEU 2.6.0, and the exact settings are in `test.json`. The translations are greedy.
+BLEU and chrF go from 0 to 100, higher is better. They were calculated with sacreBLEU 2.6.0, and the exact settings are in `test.json`. The translations are greedy, and each one ends at the latest after twice the number of source tokens plus 10. About 0.5% to 1.4% of the translations of each model reach this limit. That was counted afterwards, on the translations themselves, which are not published.
 
 ### With the wrong source
 
@@ -328,6 +347,8 @@ Three repeats. The books differ much more than the strategies.
 - **The table that compares places, attention work and time was added afterwards.** It uses the same measurements.
 - **The control for chance was too weak.** One pair of equal runs, compared at one point, says little. See [quality](#quality).
 - **The main value of the time benchmark leaves out what the budget saves.** The rules chose the update from finished tensors. For small batches on the GPU, forming and moving them costs enough to decide between the two sorted strategies. The end-to-end values were planned as a side result, but they are the ones that agree with the training.
+- **Returned memory changed the main value in the smallest class.** The rules count its time, because it belongs to a strategy. But in this class it happened far more often in the short benchmark than in the training ([returned memory](#returned-memory)).
+- **The rules do not name the longest possible translation.** It is the same for all models ([test part](#test-part)).
 - **The largest difference in the last ten epochs, and the time until the lowest loss of random batches,** were calculated afterwards from the saved values.
 
 ## Files

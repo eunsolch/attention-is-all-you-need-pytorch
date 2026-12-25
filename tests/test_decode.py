@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 import torch
 import torch.nn.functional as F
@@ -36,6 +37,18 @@ def test_padding_and_the_start_token_are_never_chosen(tiny, monkeypatch):
 def test_a_batch_translates_like_single_sentences(tiny):
     source = pad(made_up_part(6, longest=20, seed=2).source)
     assert greedy(tiny, source, 10) == [greedy(tiny, row[row != PAD][None], 10)[0] for row in source]
+
+
+def test_a_translation_ends_after_twice_the_source_and_ten_more(tiny, monkeypatch):
+    source, output = pad([np.array([7, EOS]), np.array([7, 8, 9, 10, EOS]), np.full(40, 7)]), tiny.output
+
+    def never_ending(x):
+        logits = output(x).clone()
+        logits[..., EOS] = float("-inf")
+        return logits
+
+    monkeypatch.setattr(tiny, "output", never_ending)
+    assert [len(t) for t in greedy(tiny, source)] == [14, 20, tiny.config.max_length]
 
 
 def test_a_trained_model_reverses_a_sequence_and_stops():

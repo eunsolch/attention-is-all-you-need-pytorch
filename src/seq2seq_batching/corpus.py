@@ -4,12 +4,13 @@
 
 Terms of use: free for personal, educational and research use; no commercial use and no mass redistribution without explicit
 permission; the source has to be named (THIRD_PARTY.md). So the texts, and everything from which they could be rebuilt, stay in
-the local data folder and never enter this repository.
+the local data folder (~/.cache/seq2seq-batching, or SEQ2SEQ_DATA). Only six short test sentences are published, as examples.
 
 The archive of OPUS is used and not the copy on Hugging Face, because only the archive names the book of every sentence.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import os
@@ -63,5 +64,10 @@ def read(archive: bytes) -> list[Pair]:
     return [Pair(*fields) for fields in zip(english, german, books)]
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
     print(fetch())
+
+
+if __name__ == "__main__":
+    main()

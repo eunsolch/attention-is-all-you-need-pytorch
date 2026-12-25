@@ -1,5 +1,6 @@
 """The published results are complete, follow the rules, agree with the pages that quote them, and are anonymous."""
 import hashlib
+import itertools
 import json
 import re
 import statistics
@@ -168,6 +169,7 @@ def time_and_memory_in_the_text(data) -> dict[str, list[str]]:
     updates = {k: [(name, r["round"], u) for r in data["latency"] if r["accepted"] and (r["device"], r["pairs"], r["kind"]) == ("mps", 16, k) for name in stats.PASSES for u in r[name]] for k in ("length", "budget")}
     returned = [(name, number, u["ms"] / 1000) for name, number, u in updates["length"] if u["cleaned"]]
     long = [s for name, _, s in returned if name == "update"]
+    passes = {(k, name): [u["cleaned"] > 0 for r in data["latency"] if r["accepted"] and (r["device"], r["pairs"], r["kind"]) == ("mps", 16, k) for u in r[name]] for k in plan.KINDS for name in ("update", "whole")}
     usual = {k: statistics.median(u["ms"] / 1000 for name, _, u in updates[k] if name == "update" and not u["cleaned"]) for k in updates}
     odd = next(r for r in data["latency"] if (r["device"], r["strategy"], r["round"]) == ("cpu", "random-64", 4))
     odd, others = sorted(u["ms"] / 1000 for u in odd["update"]), cells["cpu", 64, "random"]["update_ms"] / 1000
@@ -194,6 +196,20 @@ def time_and_memory_in_the_text(data) -> dict[str, list[str]]:
     assert all(cells[d, 16, k]["update_ms"] <= 1.005 * cells[d, n, k]["update_ms"] for d in plan.DEVICES for n in plan.CLASSES for k in ("length", "budget"))
     assert [used["mps", 64, k]["reserved"]["stopped"] for k in plan.KINDS] == [3, 0, 1] and not sum(used["mps", n, k]["reserved"]["stopped"] for n in (16, 32) for k in plan.KINDS)
     assert len(returned) == 6 == len({number for _, number, _ in returned}) and len(long) == 4 and not [u for _, _, u in updates["budget"] if u["cleaned"]]
+    assert {k: sum(p) for k, p in passes.items() if sum(p)} == {("random", "update"): 21, ("length", "update"): 4} and {len(p) for p in passes.values()} == {24}
+    assert cells["mps", 16, "random"]["update_ms"] > cells["mps", 16, "random"]["whole_ms"]
+    without = statistics.median(statistics.median(u["ms"] for name, r, u in updates["length"] if (name, r) == ("update", n) and not u["cleaned"]) / statistics.median(u["ms"] for name, r, u in updates["budget"] if (name, r) == ("update", n)) for n in range(6))
+    shown = {n: [cells["mps", n, k]["update_ms"] for k in ("random", "length")] for n in plan.CLASSES}
+    gain = {name: [ratios[first, name]["mps", n]["ratio"] for n in plan.CLASSES] for name in ("update", "whole")}
+    everything, ended = plan.lengths(), []  # by the limit of 128 pairs alone: one more pair would fit the budget
+    largest = plan.strategy(64, "budget")
+    for epoch in range(1, epochs + 1):
+        for group in update_groups(len(everything.source), 0, epoch):
+            divided = largest.divide(group, *everything)
+            for batch, following in itertools.zip_longest(divided, divided[1:]):
+                width = [max(int(side[batch].max()), int(side[following[0]])) for side in everything] if following is not None else [0, 0]
+                ended.append(len(batch) == largest.most_pairs and following is not None and 129 * max(sum(width), 2 * width[1]) <= largest.budget)
+    assert len(ended) == classes["64"]["budget"]["batches"] and 0.5 < statistics.mean(ended) < 0.6  # "more than half of its batches end at the limit of 128 pairs"
     longer = [s / statistics.median(u["ms"] / 1000 for n, _, u in updates["length"] if n == name and not u["cleaned"]) for name, _, s in returned]
     assert len({min(plan.KINDS, key=lambda k: peak[d, n, k]["median"]) for d in plan.DEVICES for n in plan.CLASSES}) > 1  # "none is always the lowest"
     assert [r["strategy"] for r in data["latency"] if not r["accepted"]] == ["random-64"]
@@ -206,7 +222,10 @@ def time_and_memory_in_the_text(data) -> dict[str, list[str]]:
             f"below {GRADIENT[torch.float64]:.0e} in float64 and {GRADIENT[torch.float32]:.0e} in float32".replace("e-0", "e-"),
             f"the lengths of all {after['pairs']:,} training pairs", f"{removed['train_shares_a_side']} pairs that share a side with the other parts",
             f"{removed['train_duplicates']} duplicates, and {cut} pairs with more than {facts['longest']} tokens on a side ({cut / before['pairs']:.1%} of the pairs, {1 - tokens[0] / tokens[1]:.1%} of the tokens)",
-            f"has {min(more):.0%} to {max(more):.0%} more places",
+            f"has {min(more):.0%} to {max(more):.0%} more places", f"Their medians differ by at most {max(apart):.0%}",
+            f"the two do not match ({shown[16][0] / shown[16][1]:.1f} and {ratios[first, 'update']['mps', 16]['ratio']:.1f})",
+            f"smaller, {span(gain['whole'], '{:.1f}')} times instead of {span(gain['update'], '{:.1f}')} ([end to end]",
+            f"The {ratios[second, 'update']['mps', 16]['ratio']:.2f} is not a gain of the budget:** in four of six rounds", f"the ratio is about {without:.1f} ([details]",
             f"the output layer multiplies {config.width} x {config.vocab_size:,} = {config.width * config.vocab_size / 1e6:.1f} million numbers and one feed-forward layer {2 * config.width * config.mlp_width / 1e6:.1f} million",
             f"2 x 128 x {config.width} = {2 * 128 * config.width / 1e6:.2f} million",
             f"the budget needs {cells['mps', 16, 'budget']['batches_per_update']:.0f} batches per update instead of {cells['mps', 16, 'length']['batches_per_update']:.0f}",
@@ -217,7 +236,9 @@ def time_and_memory_in_the_text(data) -> dict[str, list[str]]:
         "docs/results/README.md": [
             f"{facts['corpus']['pairs']:,} pairs in the corpus. From the training part, {removed['train_shares_a_side']} pairs were removed because one side also stands in another part, then {removed['train_duplicates']} duplicates, then {cut} pairs",
             f"no batch needs more than {limit['with']['largest_attention'] / 1e6:.2f} million comparisons instead of {limit['without']['largest_attention'] / 1e6:.2f} million. The price is {limit['with']['batches'] / limit['without']['batches'] - 1:.0%} more batches",
-            f"The ratio of {ratios[second, 'update']['mps', 16]['ratio']:.2f} from length-aware batches", f"takes {min(longer):.1f} to {max(longer):.1f} times as long as the others", f"with {min(long):.1f} to {max(long):.1f} s", f"The median of the other 20 updates is {usual['length']:.2f} s, against {usual['budget']:.2f} s with the budget",
+            f"**{ratios[second, 'update']['mps', 16]['ratio']:.2f} from length-aware batches to the budget is not a gain", f"**{ratios[both, 'update']['mps', 16]['ratio']:.2f} from random batches to the budget is too high",
+            f"In the main pass, {sum(passes['random', 'update'])} of 24 updates with random batches returned memory", f"there the ratio is {ratios[both, 'whole']['mps', 16]['ratio']:.2f}", f"The {ratios[first, 'update']['mps', 16]['ratio']:.2f} from random to length-aware batches is not too high",
+            f"the update alone ({cells['mps', 16, 'random']['update_ms']:,.0f} ms) than end to end ({cells['mps', 16, 'random']['whole_ms']:,.0f} ms)", f"takes {min(longer):.1f} to {max(longer):.1f} times as long as the others", f"with {min(long):.1f} to {max(long):.1f} s", f"The median of the other 20 updates is {usual['length']:.2f} s, against {usual['budget']:.2f} s with the budget",
             f"One of {len(data['latency'])} measurements was repeated", f"two of the four updates with random batches of 64 on the CPU took {odd[2]:.1f} s instead of about {others:.1f} s" if round(odd[2], 1) == round(odd[3], 1) else f"took {odd[2]:.1f} and {odd[3]:.1f} s instead of about {others:.1f} s",
             f"the highest ratio of {ratios[first, 'update']['cpu', 64]['highest']:.2f}", f"differ by at most {max(apart):.0%}",
             f"is {fit['target'][0]:.3f} on both devices, and {min(fit['attention']):.2f} or {max(fit['attention']):.2f} for the attention work, over all {sum(map(len, batches.values())):,} batches",
@@ -257,14 +278,14 @@ def training_in_the_text(data) -> dict[str, list[str]]:
             f"Length-aware batches were {speed[first]['ratio']:.2f} times as fast as random ones, and the token budget {speed[both]['ratio']:.2f} times",
             f"after {60 * min(until):.0f} to {60 * max(until):.0f} minutes of updates instead of {min(minutes['random']):.0f} or {max(minutes['random']):.0f}",
             f"It was {speed[second]['ratio']:.2f} times as fast as sorting alone, and faster in every one of {speed[second]['turns']} turns. That agrees with the {whole:.2f} measured end to end",
-            f"takes about {statistics.mean(each.values()):.0f} ms, and the budget needs {batches['length'] - batches['budget']:.0f} batches fewer per update",
+            f"takes about {statistics.mean(each.values()):.0f} ms (calculated from the two sorted strategies), and the budget needs {batches['length'] - batches['budget']:.0f} batches fewer per update",
             f"by {min(lower):.3f} to {max(lower):.3f}", f"ended just {chance:.4f} apart", f"up to {apart:.3f} apart",
         ],
         "docs/results/README.md": [
             f"[end to end](#end-to-end): {speed[second]['ratio']:.2f} and {whole:.2f}",
             f"the end-to-end time is {each['length']:.1f} ms per batch longer than the update alone with length-aware batches, and {each['budget']:.1f} ms with the budget. With {batches['length']:.1f} and {batches['budget']:.1f} batches",
             f"was \"serious\" in {statistics.mean(u['thermal'] == 2 for u in updates):.0%} of the updates. The median update took {min(warmer):.0%} to {max(warmer):.0%} longer",
-            f"was reached in {sum(u['cleaned'] > 0 for u in updates)} of {len(updates):,} updates",
+            f"was reached in {sum(u['cleaned'] > 0 for u in updates)} of {len(updates):,} updates", f"rare in the training, {sum(u['cleaned'] > 0 for u in updates)} of {len(updates):,} updates", f"In the training it was {speed[both]['ratio']:.2f}.",
         ],
     }
 

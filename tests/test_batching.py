@@ -62,9 +62,9 @@ def test_budget_batches_respect_every_limit_and_are_as_large_as_possible(strateg
 
 
 def test_a_pair_longer_than_the_budget_gets_its_own_batch():
-    source, target = np.array([4, 90, 5]), np.array([4, 80, 5])
-    batches = Strategy("budget", budget=40).divide(np.arange(3), source, target)
-    assert [b.tolist() for b in batches] == [[1], [2, 0]]
+    source, target = np.array([4, 90, 5, 70]), np.array([4, 80, 5, 60])
+    batches = Strategy("budget", budget=40).divide(np.arange(4), source, target)
+    assert [b.tolist() for b in batches] == [[1], [3], [2, 0]]
 
 
 def test_all_strategies_of_a_class_have_the_same_largest_possible_batch():

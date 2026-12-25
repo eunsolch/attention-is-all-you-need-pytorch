@@ -81,6 +81,25 @@ def test_the_measured_update_is_a_real_one():
     assert all(not torch.equal(a, b) for a, b in zip(before, model.parameters()))
 
 
+@pytest.mark.parametrize("settings, expected", [
+    ({}, "xx wt tftbttrt tftbttrt tst wt"),  # the tensors are ready before the clock starts, and it stops after waiting
+    ({"parts": True}, "xx wt tfwtbwttrt tfwtbwttrt tswt wt"),  # waiting after each part
+    ({"whole": True}, "wt x tftbttrt x tftbttrt tst wt"),  # the clock includes making the tensors
+])
+def test_the_clock_includes_the_right_steps(recorded, settings, expected):
+    load, (model, optimizer) = plan.workload(0, LENGTHS, 1, 12), plan.new_training("cpu")
+    order = recorded(latency, "tensors", model, optimizer)
+    found = latency.one_pass(model, optimizer, load, plan.Strategy("random", pairs=6), "cpu", **settings)
+    assert "".join(order) == expected.replace(" ", "") and found[0]["cleaned"] == 2
+
+
+def test_an_update_before_the_measurement_is_not_recorded(monkeypatch, capsys):
+    passes = []
+    monkeypatch.setattr(latency, "one_pass", lambda model, optimizer, load, *_, **settings: passes.append((len(load.groups), settings)) or [{"ms": 1.0}] * len(load.groups))
+    latency.cell("cpu", 0, 0, 16, "length", 1, False, 2, 16)
+    assert passes == [(1, {}), (2, {"parts": True}), (2, {"whole": True})] and len(json.loads(capsys.readouterr().out)["update"]) == 2
+
+
 def row(kind, number, ms, pairs=32, device="cpu", tokens=1000, accepted=True):
     updates = [{"ms": ms, "forward": ms / 2, "backward": ms / 4, "cleaning": 0.0, "step": ms / 8, "cleaned": 1}] * 2
     return {"device": device, "pairs": pairs, "kind": kind, "round": number, "accepted": accepted, "update": updates, "whole": [{"ms": ms * 1.1}] * 2, "work": {"real_source": tokens, "real_target": tokens, "batches": 8}, "new_shapes": 4}

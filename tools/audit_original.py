@@ -3,7 +3,7 @@
     python tools/audit_original.py
 
 It reads commit 2088ae1 from the Git history (a full clone is needed), executes the original files in memory on random
-weights, and downloads nothing. With the prepared corpus on this computer, it also recalculates the padding of the old batches.
+weights, and downloads nothing. With the corpus on this computer, it also recalculates the padding of the old batches.
 """
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ def main() -> None:
     show("Loss: error of the gradient against one big batch", loss_findings())
     show("Old results", notebook_findings())
     batches = old_batches()
-    show("Old batches", batches or {"not calculated": "the corpus is not on this computer"})
+    show("Old batches", batches or {"not calculated": "the corpus is not on this computer; python -m seq2seq_batching.corpus downloads it"})
 
 
 if __name__ == "__main__":

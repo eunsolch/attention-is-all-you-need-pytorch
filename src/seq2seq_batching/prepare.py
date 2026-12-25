@@ -2,10 +2,11 @@
 
     python -m seq2seq_batching.prepare      # writes everything to the local data folder, less than a minute
 
-Published are only counts and lengths (docs/results), never text.
+Of what this command writes, only counts and lengths are published (docs/results), never text.
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import json
 import re
@@ -152,6 +153,13 @@ def prepared_folder() -> Path:
     return corpus.data_folder() / "prepared"
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
+    import tokenizers  # noqa: F401  a missing package is noticed before the download
+
     result = prepare(corpus.read(corpus.fetch().read_bytes()), prepared_folder())
     print(json.dumps({name: {k: v for k, v in result[name].items() if k != "books"} for name in PARTS}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

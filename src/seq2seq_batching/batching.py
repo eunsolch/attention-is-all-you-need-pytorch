@@ -5,7 +5,7 @@ divided into batches that are calculated one after the other. So all strategies 
 
     random    fixed number of pairs, in the random order of the group
     length    sorted by the longer side, then a fixed number of pairs
-    budget    sorted in the same way, then as many pairs as fit into a budget of padded tokens
+    budget    sorted in the same way, then as many pairs as fit into a budget of padded tokens, but at most 128
 """
 from __future__ import annotations
 
@@ -42,7 +42,8 @@ class Strategy:
     """``pairs`` for a fixed number, ``budget`` for a limit of pairs x (longest source + longest target).
 
     A target token costs more memory than a source token, because it has an output value for every word of the vocabulary. So
-    the padded target tokens of a batch may fill at most half of the budget. ``attention`` is an optional third limit, for the
+    the padded target tokens of a batch may fill at most half of the budget. ``most_pairs`` limits batches of short sentences:
+    with a budget of 16,384 tokens it ends more than half of the batches. ``attention`` is an optional further limit, for the
     work of ``work.attention_work``. A budget alone does not limit that work: it still grows with the length of the sentences.
     """
 

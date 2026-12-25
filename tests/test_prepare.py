@@ -1,5 +1,8 @@
 import io
 import json
+import os
+import subprocess
+import sys
 import zipfile
 
 import numpy as np
@@ -114,3 +117,17 @@ def test_german_letters_survive_the_tokenizer(tokenizers):
     tokenizer = prepare.train_tokenizer(["schöne grüße aus köln", "die straße ist naß", "ein kleines haus"] * 3, 80)
     ids = tokenizer.encode("schöne straße").ids
     assert UNK not in ids and tokenizer.decode(ids) == "schöne straße"
+
+
+@pytest.mark.parametrize("module", ["corpus", "prepare"])
+def test_help_downloads_nothing(module, tmp_path):
+    env = {**os.environ, "SEQ2SEQ_DATA": str(tmp_path), "https_proxy": "http://127.0.0.1:9"}  # nobody listens there
+    found = subprocess.run([sys.executable, "-m", f"seq2seq_batching.{module}", "--help"], env=env, capture_output=True, text=True)
+    assert found.returncode == 0 and "usage" in found.stdout and not list(tmp_path.iterdir())
+
+
+def test_a_missing_package_is_noticed_before_the_download(monkeypatch):
+    monkeypatch.setitem(sys.modules, "tokenizers", None)
+    monkeypatch.setattr(prepare.corpus, "fetch", lambda: pytest.fail("downloaded first"))
+    with pytest.raises(ImportError):
+        prepare.main([])

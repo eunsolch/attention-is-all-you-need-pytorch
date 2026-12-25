@@ -10,9 +10,9 @@ This is an independent portfolio project for learning and engineering. It is not
 
 ## Results at a glance
 
-**The same 20 epochs of training took 66 to 67 minutes of updates with random batches, 34 with sorted batches, and 29 with a token budget** (Apple GPU, the smallest of three sizes). The validation loss was not worse in any of three repeats. Most of the gain comes from sorting. No strategy lowers the peak of memory.
+**The same 20 epochs of training took 66 to 67 minutes of updates with random batches, 34 with sorted batches, and 29 with a token budget** (Apple GPU, the smallest of three sizes). The validation loss was not worse in any of three repeats. Most of the gain comes from sorting. No strategy lowers the peak of memory by much.
 
-Time of one update with the same 512 sentence pairs, and the highest memory in use:
+Time of one update with the same 512 sentence pairs, from finished batches to new weights, and the highest memory in use:
 
 <!-- overview -->
 | Device | Class | Random | Length-aware | Token budget | Length-aware against random | Memory, random | Memory, budget |
@@ -25,10 +25,12 @@ Time of one update with the same 512 sentence pairs, and the highest memory in u
 | Apple GPU | 64 pairs / 16,384 tokens | 2,581 ms | 1,032 ms | 1,099 ms | **2.5 times as fast** | 1,818 MB | 1,855 MB |
 <!-- end -->
 
+Times are medians of 24 updates. Ratios are medians of six rounds, each with the same sentences for all strategies. On the GPU with 16 pairs the two do not match (2.6 and 2.1), because some updates also had to return free memory ([details](docs/results/README.md#returned-memory)).
+
 - **Padding is the waste.** It fills 62% to 70% of the random batches, but only 13% to 27% of the sorted ones.
 - **Sorting is the big step.** One update is 2.1 to 2.6 times as fast, in every class and on both devices.
 - **The token budget is a small step, and not always forward.** In the training it was 1.15 times as fast as sorting alone. On the CPU it was about 10% slower in the two larger classes.
-- **Quality is about the same, and modest.** The models translate, but weakly (BLEU below 4), because they are small and have seen only 44,133 sentence pairs. One of the scores is slightly lower without random batches ([details](#translation)).
+- **Quality is about the same, and modest.** The models translate, but weakly (BLEU below 4). They are small and have seen only 44,133 sentence pairs. One of the scores is slightly lower without random batches ([details](#translation)).
 
 The tables are generated from the [raw results](docs/results), and [tests](tests/test_results.py) recompute them and the main numbers in this text.
 
@@ -53,7 +55,7 @@ flowchart LR
 |---|---|
 | **Random** (baseline) | Fixed number of pairs, in random order |
 | **Length-aware** | Sorted by the longer side of each pair, then a fixed number of pairs |
-| **Token budget** | Sorted in the same way, then as many pairs as fit: pairs x (longest source + longest target) stays below the budget, and target tokens may fill at most half of it |
+| **Token budget** | Sorted in the same way, then as many pairs as fit, but at most 128: pairs x (longest source + longest target) may not exceed the budget, and target tokens may fill at most half of it |
 
 **All three do the same work.** Every update uses the same pairs, whatever the strategy. The losses of all batches are added and divided by the number of real target tokens, and then the optimizer makes one step. So no strategy can look faster because it drops long sentences or makes fewer updates.
 
@@ -77,9 +79,9 @@ Calculated from the lengths of all 44,133 training pairs, not measured:
 | 64 pairs / 16,384 tokens | Token budget | 32.6% | 432 | 102 | 16,384 | 29.3 | 30% |
 <!-- end -->
 
-"Attention work" counts how often a query is compared with a key: pairs x length² in every encoder layer, and pairs x (target² + target x source) in every decoder layer.
+Means of five epochs. "Attention work" counts how often a query is compared with a key: pairs x length² in every encoder layer, and pairs x (target² + target x source) in every decoder layer.
 
-**Random batches are mostly padding:** 62% to 70% of everything the model calculates with. Sorting brings that down to 13% to 27%. The token budget needs a little more, 19% to 33%, because its batches of short sentences are larger and hold more different lengths. In exchange it needs fewer batches, 888 instead of 2,759 per epoch in the smallest class.
+**Random batches are mostly padding:** 62% to 70% of everything the model calculates with. Sorting brings that down to 13% to 27%. The token budget needs a little more, 19% to 33%, because its batches of short sentences are larger and hold more different lengths. In exchange it needs fewer batches, 888 instead of 2,759 per epoch in the smallest class. In the largest class, more than half of its batches end at the limit of 128 pairs and not at the budget.
 
 - **Equal tokens are not equal work.** 16 long pairs with 128 + 128 tokens and 128 short pairs with 16 + 16 fill the same 4,096 places. The long ones need eight times as many attention comparisons.
 - **A token budget limits memory, not attention.** The attention work of a batch stays limited only because no training sequence has more than 128 tokens. An additional [limit for attention](docs/results/README.md#a-limit-for-attention-work) is built in and was calculated.
@@ -97,7 +99,7 @@ Calculated from the lengths of all 44,133 training pairs, not measured:
 
 ![Four bar charts: time of one update and highest memory in use, on the CPU and on the Apple GPU, in three classes. Random batches take more than twice as long as the other two strategies. The memory bars of one class are almost equally high.](docs/results/benchmark.png)
 
-**Sorting is the big step, the budget a small one.** With length-aware batches, the same 512 pairs take less than half the time in every class, on both devices. Going from there to a token budget is slower in two classes on the CPU (by about 10%), and in the other four there is no clear difference. This is the time from finished batches to new weights. Forming the batches and moving them to the GPU comes on top, and there the budget can win.
+**Sorting is the big step, the budget a small one.** With length-aware batches, the same 512 pairs take less than half the time in every class, on both devices. Going from there to a token budget is slower in two classes on the CPU (by about 10%), and in the other four there is no clear difference. This is the time from finished batches to new weights. Forming the batches and moving them to the GPU comes on top. That makes the gain of sorting on the GPU smaller, 2.0 to 2.4 times instead of 2.1 to 2.6 ([end to end](docs/results/README.md#end-to-end)). And it is where the budget can win.
 
 **Time follows the places, not the attention work.** A place is one position in a batch, with a token or with padding:
 
@@ -112,20 +114,20 @@ Calculated from the lengths of all 44,133 training pairs, not measured:
 | 64 pairs / 16,384 tokens | Length-aware to token budget | 0.92 | 0.90 | 0.91 | 0.94 |
 <!-- end -->
 
-How many times less the second strategy has or needs. Below 1, it has or needs more.
+How many times less the second strategy has or needs. Below 1, it has or needs more. **The 1.20 is not a gain of the budget:** in four of six rounds, one update with sorted batches had to return free memory and took about twice as long. Without these updates, the ratio is about 1.0 ([details](docs/results/README.md#returned-memory)).
 
-- **Attention grows with the square of the length, but here it is not what costs most.** The time ratios are close to the ratio of the places and far from that of the attention work. A likely reason can be calculated: for one target place, the output layer multiplies 256 x 8,000 = 2.0 million numbers and one feed-forward layer 0.5 million. Comparing the place with 128 others and collecting the result takes 2 x 128 x 256 = 0.07 million. With much longer sequences this would change.
+- **Attention grows with the square of the length, but here it is not what costs most.** From random to sorted batches, the time ratios are close to the ratio of the places and far from that of the attention work. A likely reason can be calculated: for one target place, the output layer multiplies 256 x 8,000 = 2.0 million numbers and one feed-forward layer 0.5 million. Comparing the place with 128 others and collecting the result takes 2 x 128 x 256 = 0.07 million. With much longer sequences this would change.
 - **The budget has 8% to 11% more places** than sorted batches. On the CPU, it needs about that much more time in the two larger classes.
 - **Fewer batches help on the GPU when batches are small.** In the smallest class, the budget needs 10 batches per update instead of 32. End to end, with padding and moving the data to the GPU, it is 1.14 times as fast there, and 1.07 times in the middle class. In the largest class it is slower ([all ratios](docs/results/README.md#end-to-end)).
 - **New shapes cost little.** Up to 98% of the batches have a shape that the GPU has not seen before in that process, and the first pass takes at most 2% longer.
 
 ## Memory
 
-**Better batches do not lower the peak.** In each class, all three strategies need almost the same memory at the highest point, because each of them has one batch of the longest sentences, and it is equally large. This is what makes the comparison of the times fair.
+**Better batches hardly change the peak.** In each class, all three strategies need almost the same memory at the highest point. Their medians differ by at most 8%, because each of them has one batch of the longest sentences, and it is almost equally large. This is what makes the comparison of the times fair.
 
 - **What lowers the peak is a smaller class,** and with sorted batches that costs no time. Batches of 16 need about a quarter of the memory of batches of 64, and one update is still not slower.
 - **Target tokens need the most.** The peak grows almost exactly with the number of target places. For each of them, the model calculates 8,000 scores, and their gradients are needed, too. That is why the token budget has a limit of its own for the target.
-- **On the GPU, PyTorch reserves much more than is in use.** Batches of many different shapes leave free pieces of many different sizes. If nothing is returned, random batches of 64 grow beyond 4.5 GB within four updates, although at most 1.8 GB are in use ([table](docs/results/README.md#memory)). On this Mac with 8 GB, that ended a first trial. So the [training returns free memory](src/seq2seq_batching/devices.py) above 3 GB.
+- **On the GPU, PyTorch reserves much more than is in use.** Batches of many different shapes leave free pieces of many different sizes. If nothing is returned, random batches of 64, and in one of three workloads also the token budget, grow beyond 4.5 GB within four updates, although at most 1.8 GB are in use ([table](docs/results/README.md#memory)). On this Mac with 8 GB, that ended a first trial. So the [training returns free memory](src/seq2seq_batching/devices.py) above 3 GB.
 
 These are the counters of PyTorch and of the memory allocator, read after every operation. They are not the physical memory of the computer.
 
@@ -143,9 +145,9 @@ Three repeats in the class of 16 pairs / 4,096 tokens, 20 epochs each, on the Ap
 | Token budget | 29, 29, 29 min | 4.040, 4.041, 4.049 | 3.84, 3.95, 3.83 |
 <!-- end -->
 
-- **The same loss in half the time or less.** Length-aware batches were 1.97 times as fast as random ones, and the token budget 2.27 times. In every repeat, both reached the lowest loss of random batches, after 26 to 34 minutes of updates instead of 66 or 67.
-- **Here the token budget pays off.** It was 1.15 times as fast as sorting alone, and faster in every one of 240 turns. That agrees with the 1.14 measured end to end. A likely reason: padding one batch and moving it to the GPU takes about 6 ms, and the budget needs 22 batches fewer per update.
-- **The models are not worse. Better is not proven.** Both strategies ended with a lower loss than random batches in all three repeats, by 0.006 to 0.065. By the [rule fixed beforehand](docs/protocol.md#training), that counts as "better", because two runs that differ only in dropout ended just 0.0005 apart. But that was luck: in their last ten epochs, the same two runs were up to 0.031 apart, and only one of the six differences is clearly larger. So the claim here is only that the validation loss was not worse.
+- **The same loss in about half the time or less.** Length-aware batches were 1.97 times as fast as random ones, and the token budget 2.27 times. In every repeat, both reached the lowest loss of random batches, after 26 to 34 minutes of updates instead of 66 or 67.
+- **Here the token budget pays off.** It was 1.15 times as fast as sorting alone, and faster in every one of 240 turns. That agrees with the 1.14 measured end to end. A likely reason: padding one batch and moving it to the GPU takes about 6 ms (calculated from the two sorted strategies), and the budget needs 22 batches fewer per update.
+- **The validation loss was not worse. Better is not proven.** Both strategies ended with a lower loss than random batches in all three repeats, by 0.006 to 0.065. By the [rule fixed beforehand](docs/protocol.md#training), that counts as "better", because two runs that differ only in dropout ended just 0.0005 apart. But that was luck: in their last ten epochs, the same two runs were up to 0.031 apart, and only one of the six differences is clearly larger. So this page does not claim better models. On the test part, one score was even slightly lower ([below](#translation)).
 
 ## Translation
 
@@ -170,7 +172,7 @@ Six test sentences, chosen by a random number and not by quality, translated by 
 
 ## Data
 
-[OPUS Books](https://opus.nlpl.eu/legacy/Books.php): English and German sentences from eleven books, aligned by András Farkas. Free for personal, educational and research use. **The text is not in this repository,** and neither are the vocabulary and the trained weights.
+[OPUS Books](https://opus.nlpl.eu/legacy/Books.php): English and German sentences from eleven books, aligned by András Farkas. Free for personal, educational and research use. **Apart from the six test sentences above, the text is not in this repository,** and neither are the vocabulary and the trained weights.
 
 <!-- data -->
 | Part | Authors | Pairs | Tokens, English / German | Median length | 95th percentile | Longest | Unknown tokens |
@@ -259,7 +261,7 @@ On a Mac with Apple Silicon:
 ```bash
 OUT=artifacts/my-mac                                 # ignored by Git, the published results stay untouched
 python -m benchmarks.latency --out $OUT              # about 75 minutes, needs mains power and no other programs
-python -m benchmarks.memory --out $OUT               # about 25 minutes
+python -m benchmarks.memory --out $OUT               # about 30 minutes
 python -m benchmarks.report --results $OUT
 
 python -m seq2seq_batching.prepare                   # downloads 5 MB, checks it, splits it and learns the vocabulary
@@ -267,9 +269,11 @@ python -m seq2seq_batching.train speed               # about 15 minutes
 python -m seq2seq_batching.train rates               # about an hour
 python -m seq2seq_batching.train final               # about 8 hours
 python -m seq2seq_batching.final_test                # about an hour
+python -m benchmarks.training --out $OUT             # collects your own training and test results
+python -m benchmarks.report --results $OUT           # the same report, now with all of them
 ```
 
-Every long command continues after an interruption. The rules were [written down](docs/protocol.md) and pushed before the final measurements and trainings. All results: [docs/results](docs/results/README.md).
+The corpus, the weights and the results of the trainings are stored in `~/.cache/seq2seq-batching`, or in the folder that `SEQ2SEQ_DATA` names. The benchmarks and the trainings continue after an interruption, and a training loses at most one epoch. `train speed` has only one, and `final_test` writes its results at the end, so these two start again. The rules were [written down](docs/protocol.md) and pushed before the final measurements and trainings. All results: [docs/results](docs/results/README.md).
 
 ## Structure
 
@@ -291,12 +295,13 @@ docs/                   audit, history, rules, results
 - **Only the smallest class was trained.** For the two larger ones, there are only measurements of time and memory.
 - **One optimizer step for 512 pairs.** Sorting happens inside this group. Many programs make one step after every batch instead. Then sorting also changes which sentences are learned together, and that was not tested.
 - **The minutes are those of a warm laptop without a fan.** The thermal state was "serious" in 99% of the updates. The ratios compare neighbouring turns.
+- **The learning rate was chosen with the token budget** and used for all three strategies. Another one might suit random batches better.
 - **Small differences in quality cannot be judged.** There are three repeats, and only one pair of equal runs shows the influence of chance.
 - **The models were not trained to the end.** Every run had its lowest loss in the last epoch. The translations are greedy, without beam search.
 
 ## Where this started
 
-The first version was a tutorial after the paper. **Its architecture and masks were right.** But dropout could not be switched off, the start values hid the positions, long sentences were dropped silently, neighbouring sentences stood in training and validation, and the scripts could not run. The [audit](docs/audit.md) lists everything that was found, and tests put the main defects back to show that they would be noticed now. The old training result is [kept as a historical, unverified number](docs/history.md#the-old-training-result). The new version was built with AI assistance.
+The first version was a tutorial after the paper. **Its architecture and masks were right.** But dropout could not be switched off, the start values hid the positions, long sentences were dropped silently, neighbouring sentences stood in training and validation, and three of the scripts, copied from a notebook that did run, could not run on their own. The [audit](docs/audit.md) lists everything that was found, and tests put the main defects back to show that they would be noticed now. The old training result is [kept as a historical, unverified number](docs/history.md#the-old-training-result). The new version was built with AI assistance.
 
 ## References
 
